@@ -150,6 +150,13 @@ describe('put', function () {
       var out = put(obj, 'foo.qux', 1)
       expect(out).to.equal(expected)
     });
+
+    it('should keep sibling keys when putting a deep keypath with (key, val) (#140)', function () {
+      var obj = { foo: { bar: 1 } };
+      var out = put('foo.qux', 1)(obj);
+      expect(out).to.equal({ foo: { bar: 1, qux: 1 } });
+      expect(obj).to.equal({ foo: { bar: 1 } }); // original not modified
+    });
   });
 
   it("shouldn't change the type of the object", function () {

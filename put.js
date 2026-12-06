@@ -34,7 +34,7 @@ function put (obj, key, val) {
       val = key;
       key = obj;
       setObj = {};
-      keypather.set(setObj, key, val);
+      setObj[key] = val;
       return function (obj) {
         return putKeypaths(obj, setObj); // extends original
       };

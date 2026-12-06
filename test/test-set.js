@@ -153,6 +153,12 @@ describe('set', function () {
       const out = set(obj, 'foo.qux', 100);
       expect(out).to.equal({ foo: { qux: 100 }, bar: 2 });
     })
+    it('should keep sibling keys when setting a deep keypath with (key, val) (#140)', function () {
+      var obj = { foo: { qux: 1 } };
+      expect(set('foo.bar', true)(obj)).to.shallow.equal(obj);
+      expect(obj).to.equal({ foo: { qux: 1, bar: true } });
+      expect(set({ foo: { qux: 1 } }, 'foo.bar', true)).to.equal({ foo: { qux: 1, bar: true } });
+    })
   })
   describe('errors', function() {
     it('should error when given two args that artent str, val or obj, obj', function () {

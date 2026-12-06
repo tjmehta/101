@@ -33,7 +33,7 @@ function set (obj, key, val) {
       val = key;
       key = obj;
       setObj = {};
-      keypather.set(setObj, key, val);
+      setObj[key] = val;
       return function (obj) {
         return setKeypaths(obj, setObj); // extends original
       };
