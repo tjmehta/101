@@ -461,6 +461,175 @@ describe('prototype pollution', function () {
     });
   });
 
+  describe('write targets', function () {
+    // methods and getters that return a prototype with no blocked name in the keypath
+    function Model () {
+      this.attributes = { a: {} };
+    }
+    Model.prototype.get = function (key) {
+      return this.attributes[key];
+    };
+    Model.prototype.getIn = function (path) {
+      return path.reduce(function (obj, key) {
+        return obj[key];
+      }, this.attributes);
+    };
+    Model.prototype.get2 = function (a, b) {
+      return this.attributes[a + b];
+    };
+    function Self () {}
+    Self.prototype.get = function (key) {
+      return this[key];
+    };
+    function Literal () {}
+    Literal.prototype = { get: function (key) { return this[key]; } };
+    function Parent () {}
+    Object.defineProperty(Parent.prototype, 'parent', {
+      get: function () {
+        return Object.getPrototypeOf(Object.getPrototypeOf(this));
+      }
+    });
+    Object.defineProperty(Parent.prototype, 'own', {
+      get: function () {
+        return Object.getPrototypeOf(this);
+      }
+    });
+    function Foo () {}
+
+    function expectClean () {
+      expect(({}).isAdmin).to.not.exist();
+      [Self, Literal, Parent, Foo].forEach(function (Class) {
+        expect(Object.getOwnPropertyNames(Class.prototype)).to.not.include(['isAdmin', 'x', 'y']);
+      });
+      expectNoGlobalChange();
+    }
+
+    it('should not write to a prototype a method returns for an array or keypath argument', function () {
+      function withKey (key) {
+        var model = new Model();
+        model.k = key;
+        return model;
+      }
+      var attacker = new Model();
+      attacker.attributes.role = '__proto__';
+      [
+        function () { return set(new Model(), 'get(["__proto__"]).isAdmin', true); },
+        function () { return set(new Model(), 'get([\'__proto__\']).isAdmin', true); },
+        function () { return set(new Model(), 'get([["__proto__"]]).isAdmin', true); },
+        function () { return set({ m: new Model() }, 'm.get(["__proto__"]).isAdmin', true); },
+        function () { return set(new Model(), JSON.parse('{"get([\\"__proto__\\"]).isAdmin": true}')); },
+        function () { return set('get(["__proto__"]).isAdmin', true)(new Model()); },
+        function () { return put(new Model(), 'get(["__proto__"]).isAdmin', true); },
+        function () { return lens('get(["__proto__"]).isAdmin').set(true, new Model()); },
+        function () { return set(withKey('__proto__'), 'get(k).isAdmin', true); },
+        function () { return set(withKey(['__proto__']), 'get(k).isAdmin', true); },
+        function () { return set(attacker, 'get(attributes.role).isAdmin', true); },
+        function () { return set(new Model(), JSON.parse('{"k": "__proto__", "get(k).isAdmin": true}')); },
+        function () { return put(new Model(), JSON.parse('{"k": "__proto__", "get(k).isAdmin": true}')); },
+        function () { return set(new Self(), 'get(["__proto__"]).isAdmin', true); },
+        function () { var self = new Self(); self.k = '__proto__'; return set(self, 'get(k).isAdmin', true); }
+      ].forEach(function (write, i) {
+        write();
+        expect(({}).isAdmin, 'form ' + i).to.not.exist();
+        expectClean();
+      });
+    });
+
+    it('should not write to a prototype a method builds from harmless arguments', function () {
+      var model = new Model();
+      model.k = ['a', '__proto__'];
+      set(new Model(), 'getIn(%).isAdmin', [['a', '__proto__']]);
+      set(model, 'getIn(k).isAdmin', true);
+      set(new Model(), 'get2("__pro","to__").isAdmin', true);
+      set(new Model(), 'get2(%,%).isAdmin', ['to__', '__pro']);
+      Object.prototype.sentinel101 = 1; // removed again by afterEach
+      before = snapshot();
+      del(model, 'getIn(k).sentinel101');
+      expectClean();
+    });
+
+    it('should not write to a prototype a getter returns', function () {
+      var parent = new Parent();
+      expect(set(parent, 'parent.x', 1)).to.shallow.equal(parent);
+      set(new Parent(), 'own.x', 1);
+      set(new Parent(), { 'parent.y.z': 1, 'own["y"].z': 1 });
+      put(new Parent(), 'parent.x', 1);
+      lens('parent.x').set(1, new Parent());
+      expect(Object.keys(parent)).to.equal([]);
+      expectClean();
+    });
+
+    it('should not write to an intrinsic prototype', function () {
+      // the array iterator prototype has no own constructor and is not on the path
+      var arrayIterator = Object.getPrototypeOf([][Symbol.iterator]());
+      var obj = { it: function () { return arrayIterator; }, ref: Array.prototype };
+      set(obj, 'it().x', 1);
+      set(obj, 'it().y.z', 1);
+      set(obj, 'ref.x', 1);
+      expect(Object.getOwnPropertyNames(arrayIterator)).to.not.include(['x', 'y']);
+      expectClean();
+    });
+
+    it('should not write to an object that is its own constructor\'s prototype', function () {
+      var obj = { ref: Foo.prototype };
+      set(obj, 'ref.x', 1);
+      set(obj, 'ref.y.z', 1);
+      Foo.prototype.y = 1;
+      del(obj, 'ref.y');
+      expect(Foo.prototype.y).to.equal(1);
+      delete Foo.prototype.y;
+      expectClean();
+    });
+
+    it('should not write to a prototype of the root or of an object on the path', function () {
+      // Literal.prototype is a plain object: its constructor is Object
+      set(new Literal(), 'get(["__proto__"]).x', 1);
+      set({ m: new Literal() }, 'm.get(["__proto__"]).x', 1);
+      var parent = { a: 1 };
+      var child = Object.create(parent);
+      child.$parent = parent;
+      expect(set(child, '$parent.a', 2)).to.shallow.equal(child);
+      del(child, '$parent.a');
+      expect(parent).to.equal({ a: 1 });
+      expectClean();
+    });
+
+    it('should not delete from a prototype in del and omit', function () {
+      Object.prototype.sentinel101 = 1; // removed again by afterEach
+      before = snapshot();
+      del(new Parent(), 'parent.sentinel101');
+      del({ m: new Literal() }, 'm.get(["__proto__"]).get');
+      expect(omit({ proto: Object.prototype }, 'proto.sentinel101')).to.equal({ proto: Object.prototype });
+      expect(Literal.prototype.get).to.be.a.function();
+      expectClean();
+    });
+
+    it('should still write to the root, whatever it is, and to ordinary objects', function () {
+      var fn = function () {};
+      set(Foo.prototype, 'x', fn);
+      set(Foo.prototype, 'y.z', 1);
+      expect(Foo.prototype.x).to.shallow.equal(fn);
+      expect(Foo.prototype.y).to.equal({ z: 1 });
+      del(Foo.prototype, 'x');
+      del(Foo.prototype, 'y');
+      expect(Object.keys(Foo.prototype)).to.equal([]);
+      var model = new Model();
+      var obj = { m: model, f: fn, C: Foo, arr: [{}] };
+      set(obj, { 'm.attributes.a.b': 1, 'm.get("a").c': 2, 'f.x': 3, 'C.x': 4, 'arr[0].x': 5, 'n.o': 6 });
+      expect(model.attributes.a).to.equal({ b: 1, c: 2 });
+      expect(fn.x).to.equal(3);
+      expect(Foo.x).to.equal(4);
+      expect(obj.arr).to.equal([{ x: 5 }]);
+      expect(obj.n).to.equal({ o: 6 });
+      delete Foo.x;
+      // an own constructor that is not the object's own, and a string on the path
+      var withCtor = { constructor: Foo };
+      set({ c: withCtor, s: 'abc' }, { 'c.x': 1, 's.split("").x': 2 });
+      expect(withCtor.x).to.equal(1);
+      expectClean();
+    });
+  });
+
   describe('keypath-guard', function () {
     it('should read keys like keypather', function () {
       var obj = { a: { b: [1, 2] }, 'a[b]': 1, n: null, g: function () { return Object.keys; } };
