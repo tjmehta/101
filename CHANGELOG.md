@@ -6,6 +6,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Security
 - Fix prototype pollution (CVE-2021-25943, GHSA-cwcx-rxgc-cmw3). `set`, `put`, `del`, `omit`, `pick` and `lens` now skip any keypath that would go through `__proto__`, `constructor` or `prototype` (or the legacy `__lookupGetter__`-style accessors), the same way lodash.set and dot-prop ignore them. `defaults` no longer merges an own `"__proto__"` key (for example from `JSON.parse`) into `Object.prototype`. Skipped keypaths are no-ops rather than errors. Setting or deleting an own `constructor` or `prototype` key as the final key still works.
 
+### Fixed
+- `set(keypath, val)` and `put(keypath, val)` partials no longer replace the parent object of a deep keypath, dropping its other keys ([#140](https://github.com/tjmehta/101/issues/140))
+
 ### Changed
 - CI runs on GitHub Actions against the Node.js LTS lines (22, 24, 26); Travis CI and Coveralls config removed
 - Dev tooling: `lab`/`code` replaced by their current releases `@hapi/lab`/`@hapi/code`, `sinon` updated; `npm test` still enforces 100% coverage
