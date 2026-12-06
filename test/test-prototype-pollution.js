@@ -393,6 +393,48 @@ describe('prototype pollution', function () {
       expectNoGlobalChange();
     });
 
+    it('should not pass an unsafe name as a % value', function () {
+      // a model whose method looks a property up by its argument
+      function Model () {
+        this.attributes = {};
+      }
+      Model.prototype.get = function (key) {
+        return this.attributes[key];
+      };
+      function Self () {}
+      Self.prototype.get = function (key) {
+        return this[key];
+      };
+      ['__proto__', ['__proto__'], [['__proto__']], 'constructor', ['prototype']].forEach(function (val) {
+        var model = new Model();
+        expect(set(model, 'get(%).isAdmin', val)).to.shallow.equal(model);
+        set({ m: new Model() }, 'm.get(%).isAdmin', val);
+        set(new Model(), { 'get(%).isAdmin': val });
+        set('get(%).isAdmin', val)(new Model());
+        put(new Model(), 'get(%).isAdmin', val);
+        lens('get(%).isAdmin').set(val, new Model());
+        set(new Self(), 'get(%).isAdmin', val);
+        expect(({}).isAdmin, String(val)).to.not.exist();
+        expect(Self.prototype.isAdmin, String(val)).to.not.exist();
+        expectNoGlobalChange();
+      });
+      var obj = source();
+      set(obj, 'f(%, %).x', ['v', '__proto__']);
+      set(obj, 'f(1, %).x', ['__proto__']);
+      expect(obj.calls).to.equal([]);
+      expectNoGlobalChange();
+    });
+
+    it('should still pass a safe % value', function () {
+      var model = { attributes: { a: {} }, get: function (key) { return this.attributes[key]; } };
+      set({ m: model }, 'm.get(%).x', 'a');
+      expect(model.attributes.a).to.equal({ x: 'a' });
+      var obj = source();
+      var noString = Object.create(null);
+      set(obj, 'f(%).x', [[noString]]);
+      expect(obj.calls).to.equal([[[noString]]]);
+    });
+
     it('should still pass literal, keypath and % arguments', function () {
       var obj = source();
       expect(pluck(obj, 'a.b.indexOf(2)')).to.equal(1);
