@@ -33,6 +33,8 @@ themselves constantly updating their package.json (repeatedly adding and removin
 
 # Usage
 
+[assign](#assign-aka-extend) · [and](#and) · [apply](#apply) · [bindAll](#bindall) · [clone](#clone) · [compose](#compose) · [converge](#converge) · [curry](#curry) · [defaults](#defaults) · [del](#del) · [envIs](#envis) · [equals](#equals) · [exists](#exists) · [find](#find) · [findIndex](#findindex) · [flip](#flip) · [groupBy](#groupby) · [hasKeypaths](#haskeypaths) · [hasProperties](#hasproperties) · [includes](#includes) · [indexBy](#indexby) · [instanceOf](#instanceof) · [isBoolean](#isboolean) · [isEmpty](#isempty) · [isFunction](#isfunction) · [isInteger](#isinteger) · [isNumber](#isnumber) · [isObject](#isobject) · [isRegExp](#isregexp) · [isString](#isstring) · [keysIn](#keysin) · [last](#last) · [lens](#lens) · [noop](#noop) · [not](#not) · [omit](#omit) · [or](#or) · [passAll](#passall) · [passAny](#passany) · [pick](#pick) · [pluck](#pluck) · [put](#put) · [set](#set) · [values](#values) · [xor](#xor)
+
 ## assign (aka extend)
 
 Just like ES6's `Object.assign`. Extend an object with any number of objects (returns original).

@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 - CI runs on GitHub Actions against the Node.js LTS lines (22, 24, 26); Travis CI and Coveralls config removed
 - Dev tooling: `lab`/`code` replaced by their current releases `@hapi/lab`/`@hapi/code`, `sinon` updated; `npm test` still enforces 100% coverage
-- README badges point at npm and GitHub Actions
+- README badges point at npm and GitHub Actions; README has an index of utils ([#149](https://github.com/tjmehta/101/issues/149))
 - No runtime dependency changes
 
 ## [0.18.0] - 2015-05-09
