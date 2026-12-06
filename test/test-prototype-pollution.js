@@ -553,6 +553,8 @@ describe('prototype pollution', function () {
       expect(set(parent, 'parent.x', 1)).to.shallow.equal(parent);
       set(new Parent(), 'own.x', 1);
       set(new Parent(), { 'parent.y.z': 1, 'own["y"].z': 1 });
+      // keypather reads a bracket's sub-key without a separate step
+      set({ p: new Parent() }, { 'p["parent"].x': 1, 'p["own"].x': 1, 'p["own"].y.z': 1, 'p["own"]["y"].z': 1 });
       put(new Parent(), 'parent.x', 1);
       lens('parent.x').set(1, new Parent());
       expect(Object.keys(parent)).to.equal([]);
@@ -589,7 +591,10 @@ describe('prototype pollution', function () {
       var child = Object.create(parent);
       child.$parent = parent;
       expect(set(child, '$parent.a', 2)).to.shallow.equal(child);
+      set({ c: child }, { 'c.$parent.a': 2, 'c["$parent"].a': 3, 'c["$parent"]["a"]': 4 });
       del(child, '$parent.a');
+      del({ c: child }, 'c["$parent"].a');
+      set({ m: new Literal() }, 'm["get"](["__proto__"]).x', 1);
       expect(parent).to.equal({ a: 1 });
       expectClean();
     });
@@ -598,6 +603,8 @@ describe('prototype pollution', function () {
       Object.prototype.sentinel101 = 1; // removed again by afterEach
       before = snapshot();
       del(new Parent(), 'parent.sentinel101');
+      del({ p: new Parent() }, 'p["parent"].sentinel101');
+      expect(del({ a: null }, 'a.b["c"].d')).to.equal({ a: null });
       del({ m: new Literal() }, 'm.get(["__proto__"]).get');
       expect(omit({ proto: Object.prototype }, 'proto.sentinel101')).to.equal({ proto: Object.prototype });
       expect(Literal.prototype.get).to.be.a.function();
