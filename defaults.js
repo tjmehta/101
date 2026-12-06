@@ -38,6 +38,10 @@ function defaults (target, source, deep) {
 
 function reduceObject (target, source, deep) {
   return Object.keys(source).reduce(function (target, key) {
+    if (key === '__proto__') {
+      // an own "__proto__" key (e.g. from JSON.parse) must not merge into Object.prototype
+      return target;
+    }
     if (isObject(target[key]) && isObject(source[key]) && deep) {
       reduceObject(target[key], source[key]);
       return target;

@@ -2,7 +2,7 @@
  * @module 101/del
  */
 
-var keypather = require('keypather')();
+var safeKeypather = require('./lib/keypath-guard');
 var passAny = require('./pass-any');
 var isString = require('./is-string');
 var isNumber = require('./is-number');
@@ -36,7 +36,7 @@ function _del (obj, key) {
   var numberOrString = passAny(isString, isNumber);
   if (isObject(obj) && numberOrString(key)) {
     // (obj, key)
-    keypather.del(obj, key);
+    safeKeypather.del(obj, key);
     return obj;
   }
   else if (isObject(obj) && Array.isArray(key)) {
@@ -44,7 +44,7 @@ function _del (obj, key) {
     keys = key;
 
     for (var i = 0; i < keys.length; i++) {
-      keypather.del(obj, keys[i]);
+      safeKeypather.del(obj, keys[i]);
     }
     return obj;
   }

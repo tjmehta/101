@@ -7,6 +7,7 @@ var isObject = require('./is-object');
 var isRegExp = require('./is-regexp');
 var isString = require('./is-string');
 var keypather = require('keypather')();
+var keypathGuard = require('./lib/keypath-guard');
 var isKeypath = function (val) {
   return Array.isArray(val) || isString(val) || isRegExp(val)
 }
@@ -47,12 +48,13 @@ function copy (from, to) {
       var flatFrom = keypather.flatten(from);
       Object.keys(flatFrom).forEach(function(keypathFrom) {
         if (key.test(keypathFrom)) {
-          keypather.set(to, keypathFrom, keypather.get(from, keypathFrom));
+          keypathGuard.set(to, keypathFrom, keypather.get(from, keypathFrom));
         }
       });
     } else {
-      if (keypather.in(from, key)) {
-        keypather.set(to, key, keypather.get(from, key));
+      key = key + '';
+      if (!keypathGuard.isUnsafeKeypath(key) && keypather.in(from, key)) {
+        keypathGuard.set(to, key, keypather.get(from, key));
       }
     }
   };

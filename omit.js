@@ -4,7 +4,7 @@
 
 var isObject = require('./is-object');
 var pick = require('./pick')
-var keypather = require('keypather')()
+var safeKeypather = require('./lib/keypath-guard')
 
 /**
  * Returns a new object without the specified keys.
@@ -40,6 +40,6 @@ function omit (obj, args) {
 
 function remove (obj) {
   return function (key) {
-    keypather.del(obj, key);
+    safeKeypather.del(obj, key);
   };
 }
