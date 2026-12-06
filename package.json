@@ -4,7 +4,7 @@
   "description": "common javascript utils that can be required selectively that assume es5+",
   "main": "index.js",
   "scripts": {
-    "test": "lab -c -l -t 100 -a code",
+    "test": "lab -c -l -t 100 -a @hapi/code",
     "test-watch": "nodemon --exec lab -c"
   },
   "repository": {
@@ -30,9 +30,9 @@
   },
   "homepage": "https://github.com/tjmehta/101",
   "devDependencies": {
-    "code": "^1.5.0",
-    "lab": "^5.9.0",
-    "sinon": "^1.17.3"
+    "@hapi/code": "^9.0.3",
+    "@hapi/lab": "^26.0.1",
+    "sinon": "^22.1.0"
   },
   "dependencies": {
     "clone": "^1.0.2",

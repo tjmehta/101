@@ -3,8 +3,8 @@
  */
 'use strict';
 
-var Code = require('code');
-var Lab = require('lab');
+var Code = require('./fixtures/code');
+var Lab = require('@hapi/lab');
 var sinon = require('sinon');
 
 var lab = exports.lab = Lab.script();
@@ -18,21 +18,24 @@ var it = lab.it;
 var includes = require('../includes');
 
 describe('includes', function () {
+  // Run every test against the ES5 polyfill path, then put the native
+  // Array.prototype.includes back so the test runner keeps working.
+  var nativeIncludes = Array.prototype.includes;
+  beforeEach(function () {
+    delete Array.prototype.includes;
+  });
+  afterEach(function () {
+    Array.prototype.includes = nativeIncludes;
+  });
 
   describe('stubbed Array.prototype.includes', function () {
-    beforeEach(function (done) {
+    beforeEach(function () {
       Array.prototype.includes = sinon.stub().returns(true);
-      done();
     });
-    afterEach(function (done) {
-      delete Array.prototype.includes;
-      done();
-    });
-    it('should defer to ES7 includes if defined', function (done) {
+    it('should defer to ES7 includes if defined', function () {
       var result = includes([1, 2, 3], 2);
-      expect(result).to.equal(true);
-      expect(Array.prototype.includes.callCount).to.equal(1);
-      done();
+      expect(result).to.shallow.equal(true);
+      expect(Array.prototype.includes.callCount).to.shallow.equal(1);
     });
   });
 
@@ -68,23 +71,21 @@ describe('includes', function () {
     ];
 
     describe('compose', function () {
-      it('should return a function with a bound argument', function (done) {
+      it('should return a function with a bound argument', function () {
         tests.forEach(function (test) {
           var includesFn = includes(test[0]);
           expect(includesFn).to.be.a.function();
-          expect(includesFn(test[1])).to.equal(test[2]);
+          expect(includesFn(test[1])).to.shallow.equal(test[2]);
         });
-        done();
       });
     });
 
     describe('no compose', function () {
-      it('should return correct bool value if element is present in array or not', function (done) {
+      it('should return correct bool value if element is present in array or not', function () {
         tests.forEach(function (test) {
           var res = includes(test[0], test[1]);
-          expect(res).to.equal(test[2]);
+          expect(res).to.shallow.equal(test[2]);
         });
-        done();
       });
     });
 
@@ -127,23 +128,21 @@ describe('includes', function () {
       [[1, 2, 3, 4, 5], 4, -1, false], //-1 fromIndex, start search from array.length - 1
     ];
     describe('compose', function () {
-      it('should return a function with a bound argument', function (done) {
+      it('should return a function with a bound argument', function () {
         tests.forEach(function (test) {
           var includesFn = includes(test[0]);
           expect(includesFn).to.be.a.function();
-          expect(includesFn(test[1], test[2])).to.equal(test[3]);
+          expect(includesFn(test[1], test[2])).to.shallow.equal(test[3]);
         });
-        done();
       });
     });
 
     describe('no compose', function () {
-      it('should return correct bool value if element is present in array or not', function (done) {
+      it('should return correct bool value if element is present in array or not', function () {
         tests.forEach(function (test) {
           var res = includes(test[0], test[1], test[2]);
-          expect(res).to.equal(test[3]);
+          expect(res).to.shallow.equal(test[3]);
         });
-        done();
       });
     });
   });

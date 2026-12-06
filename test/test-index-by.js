@@ -1,9 +1,9 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var indexBy = require('../index-by');
@@ -11,84 +11,79 @@ var pluck = require('../pluck');
 var pick = require('../pick');
 
 describe('indexBy', function() {
-  it('should return empty object when no arguments are given', function(done) {
+  it('should return empty object when no arguments are given', function () {
     expect(indexBy).to.throw(/must be a (string|function)/);
-    done();
   });
-  it('should work with an array and a string argument', function (done) {
+  it('should work with an array and a string argument', function () {
     var arr = [
       { foo: 'bar', bar: 'yo' },
       { foo: 'qux' },
       { foo: 'flux' },
       { foo: 100 }
     ];
-    expect(indexBy([], 'foo')).to.deep.equal({});
-    expect(indexBy([{foo: 'bar'}], 'foo')).to.deep.equal({
+    expect(indexBy([], 'foo')).to.equal({});
+    expect(indexBy([{foo: 'bar'}], 'foo')).to.equal({
       'bar': {foo: 'bar'}
     });
-    expect(indexBy(arr, 'foo')).to.deep.equal({
+    expect(indexBy(arr, 'foo')).to.equal({
       'bar': {foo: 'bar', bar: 'yo'},
       'qux': {foo: 'qux'},
       'flux': {foo: 'flux'},
       '100': {foo: 100}
     });
-    done();
   });
-  it('should work with an array and a function argument', function (done) {
+  it('should work with an array and a function argument', function () {
     var arr = [
       { foo: 'bar', bar: 'yo' },
       { foo: 'qux' },
       { foo: 'flux' },
       { foo: 100 }
     ];
-    expect(indexBy([], pluck('foo'))).to.deep.equal({});
-    expect(indexBy([{foo: 'bar'}], pluck('foo'))).to.deep.equal({
+    expect(indexBy([], pluck('foo'))).to.equal({});
+    expect(indexBy([{foo: 'bar'}], pluck('foo'))).to.equal({
       'bar': {foo: 'bar'}
     });
-    expect(indexBy(arr, pluck('foo'))).to.deep.equal({
+    expect(indexBy(arr, pluck('foo'))).to.equal({
       'bar': {foo: 'bar', bar: 'yo'},
       'qux': {foo: 'qux'},
       'flux': {foo: 'flux'},
       '100': {foo: 100}
     });
-    done();
   });
-  it('should work with reduce, with a string argument', function (done) {
+  it('should work with reduce, with a string argument', function () {
     var arr = [
       { foo: 'bar', bar: 'yo' },
       { foo: 'qux' },
       { foo: 'flux' },
       { foo: 100 }
     ];
-    expect([].reduce(indexBy('foo'), {})).to.deep.equal({});
-    expect([{foo:'bar'}].reduce(indexBy('foo'), {})).to.deep.equal({
+    expect([].reduce(indexBy('foo'), {})).to.equal({});
+    expect([{foo:'bar'}].reduce(indexBy('foo'), {})).to.equal({
       'bar': {foo: 'bar'}
     });
-    expect(arr.reduce(indexBy('foo'), {})).to.deep.equal({
+    expect(arr.reduce(indexBy('foo'), {})).to.equal({
       'bar': {foo: 'bar', bar: 'yo'},
       'qux': {foo: 'qux'},
       'flux': {foo: 'flux'},
       '100': {foo: 100}
     });
-    done();
   });
-  it('should work with reduce, with a function argument', function(done) {
+  it('should work with reduce, with a function argument', function () {
     var arr = [
       { foo: 'bar', bar: 'yo' },
       { foo: 'qux' },
       { foo: 'flux' },
       { foo: 100 }
     ];
-    expect([].reduce(indexBy(pluck('foo')), {})).to.deep.equal({});
-    expect(arr.reduce(indexBy(pluck('foo')), {})).to.deep.equal({
+    expect([].reduce(indexBy(pluck('foo')), {})).to.equal({});
+    expect(arr.reduce(indexBy(pluck('foo')), {})).to.equal({
       'bar': { foo: 'bar', bar: 'yo' },
       'qux': { foo: 'qux' },
       'flux': { foo: 'flux' },
       '100': { foo: 100 }
     });
-    done();
   });
-  it('should work with not-pluck functions', function(done) {
+  it('should work with not-pluck functions', function () {
     expect([
       { foo: 'bar', bar: 'yo' },
       { foo: 'qux' },
@@ -96,7 +91,7 @@ describe('indexBy', function() {
       { foo: 100 }
     ].reduce(indexBy(function(obj){
       return obj['foo'].toString() + 1;
-    }), {})).to.deep.equal({
+    }), {})).to.equal({
       'bar1': { foo: 'bar', bar: 'yo' },
       'qux1': { foo: 'qux' },
       'flux1': { foo: 'flux' },
@@ -113,12 +108,11 @@ describe('indexBy', function() {
         newKey += el;
       });
       return newKey.toString();
-    }), {})).to.deep.equal({
+    }), {})).to.equal({
       'barfoo': { foo: 'bar', bar: 'yo' },
       'fooqux': { foo: 'qux', qux: 'bar' },
       'foogoo': { foo: 'flux', goo:'foo' },
       '200foo': { foo: 100, 200: 'foo'}
     });
-    done();
   });
 });

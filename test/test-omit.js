@@ -1,41 +1,40 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var omit = require('../omit');
 
 describe('omit', function () {
-  it('should omit keys from an object', function(done) {
+  it('should omit keys from an object', function () {
     var obj = {
       foo: 1,
       bar: 1,
       qux: 1
     };
-    expect(omit(obj, 'bar')).to.deep.equal({
+    expect(omit(obj, 'bar')).to.equal({
       foo: 1,
       qux: 1
     });
-    expect(omit(obj, ['bar'])).to.deep.equal({
+    expect(omit(obj, ['bar'])).to.equal({
       foo: 1,
       qux: 1
     });
-    expect(omit(obj, 'foo', 'bar')).to.deep.equal({
+    expect(omit(obj, 'foo', 'bar')).to.equal({
       qux: 1,
     });
-    expect(omit(obj, ['foo', 'bar'])).to.deep.equal({
+    expect(omit(obj, ['foo', 'bar'])).to.equal({
       qux: 1,
     });
-    expect(omit(obj, ['foo', 'bar'], 'qux')).to.deep.equal({});
-    expect(omit(obj, ['foo', 'bar'], ['qux'])).to.deep.equal({});
-    expect(omit(obj)).to.deep.equal(obj);
-    expect(omit(obj, [])).to.deep.equal(obj);
-    done();
+    expect(omit(obj, ['foo', 'bar'], 'qux')).to.equal({});
+    expect(omit(obj, ['foo', 'bar'], ['qux'])).to.equal({});
+    expect(omit(obj)).to.equal(obj);
+    expect(omit(obj, [])).to.equal(obj);
   });
-  it('should omit keys from objects in an array when used with map', function(done) {
+  it('should omit keys from objects in an array when used with map', function () {
     var objs = [
       {
         bar: 1
@@ -52,7 +51,7 @@ describe('omit', function () {
         goo: 3
       }
     ];
-    expect(objs.map(omit('bar'))).to.deep.equal([
+    expect(objs.map(omit('bar'))).to.equal([
       {},
       {
         foo: 2,
@@ -64,7 +63,7 @@ describe('omit', function () {
         goo: 3
       }
     ]);
-    expect(objs.map(omit(['bar']))).to.deep.equal([
+    expect(objs.map(omit(['bar']))).to.equal([
       {},
       {
         foo: 2,
@@ -76,7 +75,7 @@ describe('omit', function () {
         goo: 3
       }
     ]);
-    expect(objs.map(omit('foo', 'bar'))).to.deep.equal([
+    expect(objs.map(omit('foo', 'bar'))).to.equal([
       {},
       {
         qux: 2
@@ -86,7 +85,7 @@ describe('omit', function () {
         goo: 3
       }
     ]);
-    expect(objs.map(omit(['foo', 'bar']))).to.deep.equal([
+    expect(objs.map(omit(['foo', 'bar']))).to.equal([
       {},
       {
         qux: 2
@@ -96,7 +95,7 @@ describe('omit', function () {
         goo: 3
       }
     ]);
-    expect(objs.map(omit(['foo', 'bar'], 'qux'))).to.deep.equal([
+    expect(objs.map(omit(['foo', 'bar'], 'qux'))).to.equal([
       {},
       {},
       {
@@ -104,7 +103,7 @@ describe('omit', function () {
         goo: 3
       }
     ]);
-    expect(objs.map(omit(['foo', 'bar'], ['qux']))).to.deep.equal([
+    expect(objs.map(omit(['foo', 'bar'], ['qux']))).to.equal([
       {},
       {},
       {
@@ -128,7 +127,7 @@ describe('omit', function () {
         goo: 3
       }
     ];
-    expect(objs2.map(omit(['foo.bar', 'bar'], ['qux']))).to.deep.equal([
+    expect(objs2.map(omit(['foo.bar', 'bar'], ['qux']))).to.equal([
       {},
       { foo: {} },
       {
@@ -137,8 +136,7 @@ describe('omit', function () {
         goo: 3
       }
     ]);
-    expect(objs.map(omit())).to.deep.equal(objs);
-    expect(objs.map(omit([]))).to.deep.equal(objs);
-    done();
+    expect(objs.map(omit())).to.equal(objs);
+    expect(objs.map(omit([]))).to.equal(objs);
   });
 });

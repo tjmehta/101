@@ -1,19 +1,18 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var isBoolean = require('../is-boolean');
 
 describe('isBoolean', function () {
-  it('should return true for booleans', function(done) {
+  it('should return true for booleans', function () {
     expect(isBoolean(true)).to.be.true();
-    done();
   });
-  it('should return false for non-booleans', function(done) {
+  it('should return false for non-booleans', function () {
     expect(isBoolean(['foo'])).to.be.false();
     expect(isBoolean('foo')).to.be.false();
     expect(isBoolean(101)).to.be.false();
@@ -24,6 +23,5 @@ describe('isBoolean', function () {
     expect(isBoolean(undefined)).to.be.false();
     expect(isBoolean(new String('hey'))).to.be.false();
     expect(isBoolean(new Number(101))).to.be.false();
-    done();
   });
 });

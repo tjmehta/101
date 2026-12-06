@@ -1,9 +1,9 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var clone = require('clone');
@@ -11,7 +11,7 @@ var del = require('../del');
 var pluck = require('../pluck');
 
 describe('del', function () {
-  it('should del a key with value on a object', function(done) {
+  it('should del a key with value on a object', function () {
     var obj = {
       foo: 1,
       bar: 1,
@@ -23,11 +23,10 @@ describe('del', function () {
     var expected = clone(obj);
     delete expected[key];
 
-    expect(del(obj, key)).to.deep.equal(expected);
-    expect(obj[key]).to.equal(undefined); // original obj modified
-    done();
+    expect(del(obj, key)).to.equal(expected);
+    expect(obj[key]).to.shallow.equal(undefined); // original obj modified
   });
-  it('should support keypaths', function(done) {
+  it('should support keypaths', function () {
     var obj = {
       foo: {
         moo: 1,
@@ -42,11 +41,10 @@ describe('del', function () {
     var expected = clone(obj);
     delete expected.foo.moo;
 
-    expect(del(obj, key)).to.deep.equal(expected);
-    expect(obj.foo.moo).to.equal(undefined); // original obj modified
-    done();
+    expect(del(obj, key)).to.equal(expected);
+    expect(obj.foo.moo).to.shallow.equal(undefined); // original obj modified
   });
-  it('should del a set of keys when given an array', function (done) {
+  it('should del a set of keys when given an array', function () {
     var obj = {
       foo: 1,
       bar: 1,
@@ -59,12 +57,11 @@ describe('del', function () {
     delete expected.foo;
     delete expected.bar;
 
-    expect(del(obj, delKeys)).to.deep.equal(expected);
-    expect(obj.foo).to.equal(undefined); // original obj modified
-    expect(obj.bar).to.equal(undefined); // original obj modified
-    done();
+    expect(del(obj, delKeys)).to.equal(expected);
+    expect(obj.foo).to.shallow.equal(undefined); // original obj modified
+    expect(obj.bar).to.shallow.equal(undefined); // original obj modified
   });
-  it('should del a set of keys when given an array when used with array functions', function (done) {
+  it('should del a set of keys when given an array when used with array functions', function () {
     var objs = [
       {
         bar: 1
@@ -90,19 +87,22 @@ describe('del', function () {
       delete copy.bar;
       return copy;
     });
-    expect(objs.map(del(delKeys))).to.deep.equal(expected);
-    expect(objs.map(pluck('foo'))).to.deep.equal([undefined, undefined, undefined]); // original obj modified
-    done();
+    expect(objs.map(del(delKeys))).to.equal(expected);
+    expect(objs.map(pluck('foo'))).to.equal([undefined, undefined, undefined]); // original obj modified
   });
   describe('errors', function() {
-    it('should error when given two args that artent str, val or obj, obj', function (done) {
+    it('should error when given two args that artent str, val or obj, obj', function () {
       try {
         del(/what/, /what/);
       }
       catch (err) {
         expect(err).to.exist();
-        done();
       }
+    });
+    it('should throw a TypeError when given an object and a key that is not a string, number or array', function () {
+      expect(function () {
+        del({}, {});
+      }).to.throw(TypeError, 'Invalid arguments: expected str, val or val, obj');
     });
   });
 });

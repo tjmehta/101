@@ -1,11 +1,11 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var before = lab.before;
 var after = lab.after;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var isString = require('../is-string');
@@ -13,37 +13,32 @@ var isString = require('../is-string');
 var passAll = require('../pass-all');
 
 describe('passAll', function () {
-  before(function (done) {
+  before(function () {
     this.arr = [true, 'foo', 'bar', 'qux', ''];
     this.ctx = { foo: 1 };
-    done();
   });
-  after(function (done) {
+  after(function () {
     delete this.arr;
     delete this.ctx;
-    done();
   });
-  it('should work with array functions', function(done) {
+  it('should work with array functions', function () {
     expect(this.arr.filter(passAll(isString, Boolean)))
-      .to.deep.equal(this.arr.filter(isStringAndTruthy));
-    done();
+      .to.equal(this.arr.filter(isStringAndTruthy));
   });
-  it('should apply its context to the functions', function(done) {
+  it('should apply its context to the functions', function () {
     var self = this;
     this.arr.forEach(passAll(checkContext).bind(this.ctx));
-    done();
     function checkContext () {
-      return expect(this).to.deep.equal(self.ctx);
+      return expect(this).to.equal(self.ctx);
     }
   });
-  it('should throw an error if it receives non-function args', function(done) {
+  it('should throw an error if it receives non-function args', function () {
     try {
       this.arr.forEach(passAll(true, false));
     }
     catch (err) {
-      expect(err.message).to.equal('all funcs should be functions');
+      expect(err.message).to.shallow.equal('all funcs should be functions');
     }
-    done();
   });
 });
 

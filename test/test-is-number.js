@@ -1,20 +1,19 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var isNumber = require('../is-number');
 
 describe('isNumber', function () {
-  it('should return true for numbers', function(done) {
+  it('should return true for numbers', function () {
     expect(isNumber(101)).to.be.true();
     expect(isNumber(new Number(101))).to.be.true();
-    done();
   });
-  it('should return false for non-numbers', function(done) {
+  it('should return false for non-numbers', function () {
     expect(isNumber(true)).to.be.false();
     expect(isNumber(['foo'])).to.be.false();
     expect(isNumber('foo')).to.be.false();
@@ -25,6 +24,5 @@ describe('isNumber', function () {
     expect(isNumber(undefined)).to.be.false();
     expect(isNumber(new String('hey'))).to.be.false();
     expect(isNumber(NaN)).to.be.false();
-    done();
   });
 });

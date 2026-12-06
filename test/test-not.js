@@ -1,23 +1,21 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var isString = require('../is-string');
 var not = require('../not');
 
 describe('not', function() {
-  it('should inverse a function (and work with array functions)', function (done) {
+  it('should inverse a function (and work with array functions)', function () {
     expect([true, 1, 'hey'].map(not(isString)))
-      .to.deep.equal([true, true, false]);
-    done();
+      .to.equal([true, true, false]);
   });
-  it('should inverse a function (and work with array functions)', function (done) {
+  it('should inverse a function (and work with array functions)', function () {
     expect([true, 1, false].map(not))
-      .to.deep.equal([false, false, true]);
-    done();
+      .to.equal([false, false, true]);
   });
 });

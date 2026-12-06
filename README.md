@@ -1,11 +1,9 @@
 ![101](http://i.imgur.com/MFrmMt6.png)
 ===
-[![NPM](https://nodei.co/npm/101.png?downloads=true&downloadRank=true&stars=true)](https://nodei.co/npm/101/)
-
-[![Build Status](https://travis-ci.org/tjmehta/101.svg?branch=master)](https://travis-ci.org/tjmehta/101)
-[![Coverage Status](https://coveralls.io/repos/tjmehta/101/badge.png)](https://coveralls.io/r/tjmehta/101)
-[![Dependency Status](https://david-dm.org/tjmehta/101.svg)](https://david-dm.org/tjmehta/101)
-[![devDependency Status](https://david-dm.org/tjmehta/101/dev-status.svg)](https://david-dm.org/tjmehta/101#info=devDependencies)
+[![npm version](https://img.shields.io/npm/v/101.svg)](https://www.npmjs.com/package/101)
+[![npm downloads](https://img.shields.io/npm/dm/101.svg)](https://www.npmjs.com/package/101)
+[![test](https://github.com/tjmehta/101/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/tjmehta/101/actions/workflows/test.yml)
+[![license](https://img.shields.io/npm/l/101.svg)](https://github.com/tjmehta/101/blob/master/LICENSE.txt)
 
 # Why another JS util library?
 ### 1) 101 will be maintained to minimize overlap with vanilla JS.
@@ -34,6 +32,8 @@ themselves constantly updating their package.json (repeatedly adding and removin
 `npm install 101`
 
 # Usage
+
+[assign](#assign-aka-extend) · [and](#and) · [apply](#apply) · [bindAll](#bindall) · [clone](#clone) · [compose](#compose) · [converge](#converge) · [curry](#curry) · [defaults](#defaults) · [del](#del) · [envIs](#envis) · [equals](#equals) · [exists](#exists) · [find](#find) · [findIndex](#findindex) · [flip](#flip) · [groupBy](#groupby) · [hasKeypaths](#haskeypaths) · [hasProperties](#hasproperties) · [includes](#includes) · [indexBy](#indexby) · [instanceOf](#instanceof) · [isBoolean](#isboolean) · [isEmpty](#isempty) · [isFunction](#isfunction) · [isInteger](#isinteger) · [isNumber](#isnumber) · [isObject](#isobject) · [isRegExp](#isregexp) · [isString](#isstring) · [keysIn](#keysin) · [last](#last) · [lens](#lens) · [noop](#noop) · [not](#not) · [omit](#omit) · [or](#or) · [passAll](#passall) · [passAny](#passany) · [pick](#pick) · [pluck](#pluck) · [put](#put) · [set](#set) · [values](#values) · [xor](#xor)
 
 ## assign (aka extend)
 
