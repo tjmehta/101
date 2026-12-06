@@ -1,21 +1,20 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var isInteger = require('../is-integer');
 
 describe('isInteger', function () {
-  it('should return true for integers', function(done) {
+  it('should return true for integers', function () {
     expect(isInteger(0)).to.be.true();
     expect(isInteger(-1)).to.be.true();
     expect(isInteger(101.0)).to.be.true();
-    done();
   });
-  it('should return false for non-numbers and non-ints', function(done) {
+  it('should return false for non-numbers and non-ints', function () {
     expect(isInteger(1.1)).to.be.false();
     expect(isInteger(2/3)).to.be.false();
     expect(isInteger(NaN)).to.be.false();
@@ -25,6 +24,5 @@ describe('isInteger', function () {
     expect(isInteger([])).to.be.false();
     expect(isInteger({})).to.be.false();
     expect(isInteger(/regex/)).to.be.false();
-    done();
   });
 });

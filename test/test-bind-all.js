@@ -1,15 +1,15 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var bindAll = require('../bind-all');
 
 describe('bind-all', function() {
-  it('should bind all the methods', function(done) {
+  it('should bind all the methods', function () {
     var res;
     var Test = function() {
       bindAll(this);
@@ -22,10 +22,9 @@ describe('bind-all', function() {
     new Test();
 
     expect(res).to.be.true();
-    done();
   });
 
-  it('should bind only the specified method', function(done) {
+  it('should bind only the specified method', function () {
     var binded;
     var unbinded;
     var Test = function() {
@@ -41,10 +40,9 @@ describe('bind-all', function() {
 
     expect(binded).to.be.true();
     expect(unbinded).to.be.false();
-    done();
   });
 
-  it('should bind an array with multiple keys', function(done) {
+  it('should bind an array with multiple keys', function () {
     var binded;
     var also;
     var Test = function() {
@@ -60,49 +58,43 @@ describe('bind-all', function() {
 
     expect(binded).to.be.true();
     expect(also).to.be.true();
-    done();
   });
 
-  it('should trow an error when a wrong format is passed', function(done) {
+  it('should trow an error when a wrong format is passed', function () {
     var object = {};
     expect(bindAll.bind(this, object, 'key')).to.throw(TypeError);
-    done();
   });
 
-  it('should return the original object', function(done) {
+  it('should return the original object', function () {
     var object = {
       hello: function() {}
     };
 
-    expect(bindAll(object)).to.deep.equal(object);
-    done();
+    expect(bindAll(object)).to.equal(object);
   });
 
-  it('should return the original empty object', function(done) {
+  it('should return the original empty object', function () {
     var object = {};
     var res = bindAll(object);
 
-    expect(res).to.deep.equal(object);
-    done();
+    expect(res).to.equal(object);
   });
 
-  it('should not try to bind non-functions keys', function(done) {
+  it('should not try to bind non-functions keys', function () {
     var object = {
       bool: true,
       str: 'hello',
       call: function() {},
     };
 
-    expect(bindAll(object)).to.deep.equal(object);
-    done();
+    expect(bindAll(object)).to.equal(object);
   });
 
-  it('should not fail when we specify a non-existing key', function(done) {
+  it('should not fail when we specify a non-existing key', function () {
     var object = {
       call: function() {}
     };
 
-    expect(bindAll(object, ['call', 'world'])).to.deep.equal(object);
-    done();
+    expect(bindAll(object, ['call', 'world'])).to.equal(object);
   });
 });

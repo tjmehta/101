@@ -1,9 +1,9 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var pick = require('../pick');
@@ -17,67 +17,66 @@ var Animal = function (obj) {
 }
 
 describe('pick', function () {
-  it('should pick keys from an object', function(done) {
+  it('should pick keys from an object', function () {
     var obj = {
       foo: 1,
       bar: 1,
       qux: 1
     };
-    expect(pick(obj, 'bar')).to.deep.equal({
+    expect(pick(obj, 'bar')).to.equal({
       bar: 1
     });
-    expect(pick(obj, ['bar'])).to.deep.equal({
+    expect(pick(obj, ['bar'])).to.equal({
       bar: 1
     });
-    expect(pick(obj, 'foo', 'bar')).to.deep.equal({
+    expect(pick(obj, 'foo', 'bar')).to.equal({
       foo: 1,
       bar: 1
     });
-    expect(pick(obj, ['foo', 'bar'])).to.deep.equal({
+    expect(pick(obj, ['foo', 'bar'])).to.equal({
       foo: 1,
       bar: 1
     });
-    expect(pick(obj, ['foo', 'bar'], 'qux')).to.deep.equal({
+    expect(pick(obj, ['foo', 'bar'], 'qux')).to.equal({
       foo: 1,
       bar: 1,
       qux: 1
     });
-    expect(pick(obj, ['foo', 'bar'], ['qux'])).to.deep.equal({
+    expect(pick(obj, ['foo', 'bar'], ['qux'])).to.equal({
       foo: 1,
       bar: 1,
       qux: 1
     });
-    expect(pick(obj)).to.deep.equal({});
-    expect(pick(obj, [])).to.deep.equal({});
-    expect(pick(obj, RegExp('a'))).to.deep.equal({
+    expect(pick(obj)).to.equal({});
+    expect(pick(obj, [])).to.equal({});
+    expect(pick(obj, RegExp('a'))).to.equal({
       bar: 1
     });
-    expect(pick(obj, RegExp('a'), 'foo')).to.deep.equal({
+    expect(pick(obj, RegExp('a'), 'foo')).to.equal({
       foo: 1,
       bar: 1
     });
-    expect(pick(obj, [RegExp('q|b')], 'bar')).to.deep.equal({
+    expect(pick(obj, [RegExp('q|b')], 'bar')).to.equal({
       bar: 1,
       qux: 1
     });
-    expect(pick(obj, [RegExp('q'), RegExp('f')], ['bar'])).to.deep.equal({
+    expect(pick(obj, [RegExp('q'), RegExp('f')], ['bar'])).to.equal({
       foo: 1,
       bar: 1,
       qux: 1
     });
-    expect(pick(obj, [RegExp('q'), 'foo'], 'bar')).to.deep.equal({
+    expect(pick(obj, [RegExp('q'), 'foo'], 'bar')).to.equal({
       foo: 1,
       bar: 1,
       qux: 1
     });
-    expect(pick(obj, [RegExp('x$'), 'foo'], [RegExp('b')])).to.deep.equal({
+    expect(pick(obj, [RegExp('x$'), 'foo'], [RegExp('b')])).to.equal({
       foo: 1,
       bar: 1,
       qux: 1
     });
-    done();
   });
-  it('should pick keys from objects when using keypaths', function(done) {
+  it('should pick keys from objects when using keypaths', function () {
     var obj = {
       koo: 1,
       qux: 1,
@@ -86,13 +85,12 @@ describe('pick', function () {
       },
       'fiz.buz': 2
     };
-    expect(pick(obj, 'fiz')).to.deep.equal({ fiz: { buz: 1 } });
-    expect(pick(obj, 'fiz.buz')).to.deep.equal({ fiz: { buz: 1 } });
-    expect(pick(obj, '["fiz.buz"]')).to.deep.equal({ 'fiz.buz': 2 });
-    expect(pick(obj, 'fiz.nop')).to.deep.equal({});
-    done();
+    expect(pick(obj, 'fiz')).to.equal({ fiz: { buz: 1 } });
+    expect(pick(obj, 'fiz.buz')).to.equal({ fiz: { buz: 1 } });
+    expect(pick(obj, '["fiz.buz"]')).to.equal({ 'fiz.buz': 2 });
+    expect(pick(obj, 'fiz.nop')).to.equal({});
   });
-  it('should pick keys/keypaths from objects using RegExp', function (done) {
+  it('should pick keys/keypaths from objects using RegExp', function () {
     var objs = [
       {
         bar: 1
@@ -114,7 +112,7 @@ describe('pick', function () {
         }
       }
     ];
-    expect(objs.map(pick(RegExp('q|g')))).to.deep.equal([
+    expect(objs.map(pick(RegExp('q|g')))).to.equal([
       {},
       {
         qux: 2
@@ -124,7 +122,7 @@ describe('pick', function () {
       },
       { }
     ]);
-    expect(objs.map(pick(RegExp('BAR', 'i'), 'foo'))).to.deep.equal([
+    expect(objs.map(pick(RegExp('BAR', 'i'), 'foo'))).to.equal([
       {
         bar: 1
       },
@@ -138,7 +136,7 @@ describe('pick', function () {
       },
       { }
     ]);
-    expect(objs.map(pick([RegExp('b')], 'foo'))).to.deep.equal([
+    expect(objs.map(pick([RegExp('b')], 'foo'))).to.equal([
       {
         bar: 1
       },
@@ -152,7 +150,7 @@ describe('pick', function () {
       },
       { }
     ]);
-    expect(objs.map(pick([RegExp('b'), 'qux'], ['foo']))).to.deep.equal([
+    expect(objs.map(pick([RegExp('b'), 'qux'], ['foo']))).to.equal([
       {
         bar: 1
       },
@@ -167,7 +165,7 @@ describe('pick', function () {
       },
       { }
     ]);
-    expect(objs.map(pick([RegExp('b'), RegExp('^f')], [RegExp('oo$')]))).to.deep.equal([
+    expect(objs.map(pick([RegExp('b'), RegExp('^f')], [RegExp('oo$')]))).to.equal([
       {
         bar: 1
       },
@@ -183,7 +181,7 @@ describe('pick', function () {
       },
       { }
     ]);
-    expect(objs.map(pick([RegExp('^d')]))).to.deep.equal([
+    expect(objs.map(pick([RegExp('^d')]))).to.equal([
       { },
       { },
       { },
@@ -193,9 +191,8 @@ describe('pick', function () {
         }
       },
     ]);
-    done();
   });
-  it('should pick keys from objects in an array when used with map', function(done) {
+  it('should pick keys from objects in an array when used with map', function () {
     var objs = [
       {
         bar: 1
@@ -215,7 +212,7 @@ describe('pick', function () {
         yoloyolo: false
       }
     ];
-    expect(objs.map(pick('bar'))).to.deep.equal([
+    expect(objs.map(pick('bar'))).to.equal([
       {
         bar: 1
       },
@@ -227,7 +224,7 @@ describe('pick', function () {
       },
       {}
     ]);
-    expect(objs.map(pick(['bar']))).to.deep.equal([
+    expect(objs.map(pick(['bar']))).to.equal([
       {
         bar: 1
       },
@@ -239,7 +236,7 @@ describe('pick', function () {
       },
       {}
     ]);
-    expect(objs.map(pick('foo', 'bar'))).to.deep.equal([
+    expect(objs.map(pick('foo', 'bar'))).to.equal([
       {
         bar: 1
       },
@@ -253,7 +250,7 @@ describe('pick', function () {
       },
       {}
     ]);
-    expect(objs.map(pick(['foo', 'bar']))).to.deep.equal([
+    expect(objs.map(pick(['foo', 'bar']))).to.equal([
       {
         bar: 1
       },
@@ -267,22 +264,7 @@ describe('pick', function () {
       },
       {}
     ]);
-    expect(objs.map(pick(['foo', 'bar'], 'qux'))).to.deep.equal([
-      {
-        bar: 1
-      },
-      {
-        foo: 2,
-        bar: 2,
-        qux: 2
-      },
-      {
-        foo: 3,
-        bar: 3
-      },
-      {}
-    ]);
-    expect(objs.map(pick(['foo', 'bar'], ['qux']))).to.deep.equal([
+    expect(objs.map(pick(['foo', 'bar'], 'qux'))).to.equal([
       {
         bar: 1
       },
@@ -297,7 +279,22 @@ describe('pick', function () {
       },
       {}
     ]);
-    expect(objs.map(pick(['foo', 'bar', 'qux', 'yolo', 'yoloyolo']))).to.deep.equal([
+    expect(objs.map(pick(['foo', 'bar'], ['qux']))).to.equal([
+      {
+        bar: 1
+      },
+      {
+        foo: 2,
+        bar: 2,
+        qux: 2
+      },
+      {
+        foo: 3,
+        bar: 3
+      },
+      {}
+    ]);
+    expect(objs.map(pick(['foo', 'bar', 'qux', 'yolo', 'yoloyolo']))).to.equal([
       {
         bar: 1
       },
@@ -314,18 +311,17 @@ describe('pick', function () {
         yoloyolo: false
       }
     ]);
-    expect(objs.map(pick())).to.deep.equal([
+    expect(objs.map(pick())).to.equal([
       {}, {}, {}, {}
     ]);
-    expect(objs.map(pick([]))).to.deep.equal([
+    expect(objs.map(pick([]))).to.equal([
       {}, {}, {}, {}
     ]);
     objs = [
       new Animal({ bar: 1 })
     ]
-    expect(objs.map(pick('bar'))).to.deep.equal([
+    expect(objs.map(pick('bar'))).to.equal([
       { bar: 1 }
     ]);
-    done();
   });
 });

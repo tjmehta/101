@@ -1,9 +1,9 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var clone = require('clone');
@@ -11,7 +11,7 @@ var set = require('../set');
 var pluck = require('../pluck');
 
 describe('set', function () {
-  it('should set a key with value on a object', function(done) {
+  it('should set a key with value on a object', function () {
     var obj = {
       foo: 1,
       bar: 1,
@@ -24,11 +24,10 @@ describe('set', function () {
     var expected = clone(obj);
     expected[key] = val;
 
-    expect(set(obj, key, val)).to.deep.equal(expected);
-    expect(obj[key]).to.equal(100); // original obj modified
-    done();
+    expect(set(obj, key, val)).to.equal(expected);
+    expect(obj[key]).to.shallow.equal(100); // original obj modified
   });
-  it('should set a key with a val when used with array functions', function(done) {
+  it('should set a key with a val when used with array functions', function () {
     var objs = [
       {
         bar: 1
@@ -51,11 +50,10 @@ describe('set', function () {
       out[key] = val;
       return out;
     });
-    expect(objs.map(set(key, val))).to.deep.equal(expected);
-    expect(objs.map(pluck(key))).to.deep.equal([100, 100, 100]); // original obj modified
-    done();
+    expect(objs.map(set(key, val))).to.equal(expected);
+    expect(objs.map(pluck(key))).to.equal([100, 100, 100]); // original obj modified
   });
-  it('should set a set of keys and vals when given an object', function (done) {
+  it('should set a set of keys and vals when given an object', function () {
     var obj = {
       foo: 1,
       bar: 1,
@@ -70,11 +68,10 @@ describe('set', function () {
     var expected = clone(obj);
     expected[key] = val;
 
-    expect(set(obj, setObj)).to.deep.equal(expected);
-    expect(obj[key]).to.equal(100); // original obj modified
-    done();
+    expect(set(obj, setObj)).to.equal(expected);
+    expect(obj[key]).to.shallow.equal(100); // original obj modified
   });
-  it('should set the right value when given an object and a keypath', function (done) {
+  it('should set the right value when given an object and a keypath', function () {
     var obj = {
       foo: 1,
       qux: 1
@@ -88,11 +85,10 @@ describe('set', function () {
       qux: 1
     };
 
-    expect(set(obj, 'bar.baz', 100)).to.deep.equal(expected);
-    expect(obj).to.deep.equal(expected);
-    done();
+    expect(set(obj, 'bar.baz', 100)).to.equal(expected);
+    expect(obj).to.equal(expected);
   });
-  it('should set the right value when given an object and a keypath object', function (done) {
+  it('should set the right value when given an object and a keypath object', function () {
     var obj = {
       foo: 1,
       qux: 1
@@ -111,11 +107,10 @@ describe('set', function () {
       qux: 1,
       yolo: 1
     };
-    expect(set(obj, keypathObj)).to.deep.equal(expected);
-    expect(obj).to.deep.equal(expected);
-    done();
+    expect(set(obj, keypathObj)).to.equal(expected);
+    expect(obj).to.equal(expected);
   });
-  it('should set a set of keys and vals when given an object when used with array functions', function (done) {
+  it('should set a set of keys and vals when given an object when used with array functions', function () {
     var objs = [
       {
         bar: 1
@@ -141,29 +136,31 @@ describe('set', function () {
       copy[key] = val;
       return copy;
     });
-    expect(objs.map(set(setObj))).to.deep.equal(expected);
-    expect(objs.map(pluck(key))).to.deep.equal([100, 100, 100]); // original obj modified
-    done();
+    expect(objs.map(set(setObj))).to.equal(expected);
+    expect(objs.map(pluck(key))).to.equal([100, 100, 100]); // original obj modified
+  });
+  it('should set a numeric key when given (key, val) and used as a partial', function () {
+    var arr = ['foo', 'bar'];
+    expect(set(0, 'qux')(arr)).to.shallow.equal(arr);
+    expect(arr).to.equal(['qux', 'bar']);
   });
   describe('deep', function () {
-    it('should set a deep keypath', function (done) {
+    it('should set a deep keypath', function () {
       const obj = {
         // foo: 1,
         bar: 2
       }
       const out = set(obj, 'foo.qux', 100);
-      expect(out).to.deep.equal({ foo: { qux: 100 }, bar: 2 });
-      done();
+      expect(out).to.equal({ foo: { qux: 100 }, bar: 2 });
     })
   })
   describe('errors', function() {
-    it('should error when given two args that artent str, val or obj, obj', function (done) {
+    it('should error when given two args that artent str, val or obj, obj', function () {
       try {
         set(/what/, /what/);
       }
       catch (err) {
         expect(err).to.exist();
-        done();
       }
     });
   });

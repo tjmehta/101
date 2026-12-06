@@ -1,44 +1,38 @@
-var Lab = require('lab');
+var Lab = require('@hapi/lab');
 var lab = exports.lab = Lab.script();
 
 var describe = lab.describe;
 var it = lab.it;
 var before = lab.before;
 var after = lab.after;
-var Code = require('code');
+var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var apply = require('../apply');
 
 describe('apply', function () {
   var ctx = {};
-  before(function (done) {
+  before(function () {
     ctx.args = [1,2,3];
-    done();
   });
-  after(function (done) {
+  after(function () {
     delete ctx.args;
-    done();
   });
-  it('should apply context and arguments to a function - working array functions', function (done) {
-    expect([sum].map(apply(null, ctx.args))).to.deep.equal([sum.apply(null, ctx.args)]);
-    done();
+  it('should apply context and arguments to a function - working array functions', function () {
+    expect([sum].map(apply(null, ctx.args))).to.equal([sum.apply(null, ctx.args)]);
   });
   describe('context', function() {
-    before(function (done) {
+    before(function () {
       ctx.ctx = { foo: 1 };
-      done();
     });
-    after(function (done) {
+    after(function () {
       delete ctx.ctx;
-      done();
     });
-    it('should apply context and arguments to a function - working array functions', function (done) {
+    it('should apply context and arguments to a function - working array functions', function () {
       var context = {};
       apply(context)(checkContext);
-      done();
       function checkContext () {
-        return expect(this).to.deep.equal(context);
+        return expect(this).to.equal(context);
       }
     });
   });
