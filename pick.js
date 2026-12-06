@@ -47,14 +47,13 @@ function copy (from, to) {
     if (isRegExp(key)) {
       var flatFrom = keypather.flatten(from);
       Object.keys(flatFrom).forEach(function(keypathFrom) {
-        if (key.test(keypathFrom) && !keypathGuard.isUnsafeKeypath(keypathFrom)) {
-          keypathGuard.set(to, keypathFrom, keypather.get(from, keypathFrom));
+        if (key.test(keypathFrom)) {
+          keypathGuard.set(to, keypathFrom, keypathGuard.get(from, keypathFrom));
         }
       });
     } else {
-      key = key + '';
-      if (!keypathGuard.isUnsafeKeypath(key) && keypather.in(from, key)) {
-        keypathGuard.set(to, key, keypather.get(from, key));
+      if (keypathGuard.in(from, key)) {
+        keypathGuard.set(to, key, keypathGuard.get(from, key));
       }
     }
   };

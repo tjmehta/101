@@ -18,7 +18,6 @@ var pick = require('../pick');
 var put = require('../put');
 var set = require('../set');
 var keypathGuard = require('../lib/keypath-guard');
-var isUnsafeKeypath = keypathGuard.isUnsafeKeypath;
 
 // Shared objects an attacker must not be able to change
 var GLOBALS = {
@@ -98,13 +97,23 @@ var UNSAFE_SET_KEYPATHS = [
   'a.constructor.prototype.polluted',
   'fn.prototype.polluted',
   '__lookupGetter__("__proto__")().polluted',
-  '__lookupGetter__(name)().polluted'
+  '__lookupGetter__(name)().polluted',
+  // keypather drops the empty segment after "[" or "(", so "[." reads as "["
+  '[."__proto__"].polluted',
+  'a[."__proto__"].polluted',
+  '[."constructor"][."prototype"].polluted',
+  '[.\'__proto__\'].polluted',
+  '[..."__proto__"].polluted',
+  'a.[."__proto__"].polluted',
+  '[.\"\\u005f_proto__\"].polluted'
 ];
 var UNSAFE_DEL_KEYPATHS = [
   '__proto__.sentinel101',
   '["__proto__"].sentinel101',
   'constructor.prototype.sentinel101',
-  'constructor["prototype"].sentinel101'
+  'constructor["prototype"].sentinel101',
+  '[."__proto__"].sentinel101',
+  'a[."constructor"].prototype.sentinel101'
 ];
 
 describe('prototype pollution', function () {
@@ -178,6 +187,8 @@ describe('prototype pollution', function () {
     it('should not modify globals via a keypath lens', function () {
       lens('__proto__.polluted').set('yes', {});
       lens('constructor.prototype.polluted').mod(function () { return 'yes'; }, {});
+      lens('[."__proto__"].polluted').set('yes', {});
+      lens('[."constructor"][."prototype"].polluted').mod(function () { return 'yes'; }, {});
       expectNoGlobalChange();
     });
   });
@@ -219,7 +230,9 @@ describe('prototype pollution', function () {
       'constructor.assign(__proto__, payload)',
       'constructor["assign"](__proto__,payload)',
       'a.constructor.assign(a.__proto__,payload)',
-      '__lookupGetter__("__proto__")()'
+      '__lookupGetter__("__proto__")()',
+      '[."constructor"].assign([."__proto__"],payload)',
+      'a[."constructor"].assign(a[."__proto__"],payload)'
     ];
 
     function source () {
@@ -325,25 +338,99 @@ describe('prototype pollution', function () {
     });
   });
 
-  describe('isUnsafeKeypath', function () {
-    it('should flag keypaths that reach a prototype', function () {
-      UNSAFE_SET_KEYPATHS.concat(UNSAFE_DEL_KEYPATHS, ['__proto__', 'a[__proto__]', 'a[["__proto__"]]', 'a[["__proto__"]', 'a.constructor()', 'f(g(__proto__))']).forEach(function (keypath) {
-        expect(isUnsafeKeypath(keypath), keypath).to.be.true();
+  describe('skipped writes', function () {
+    it('should leave the target unchanged when a keypath is skipped part way', function () {
+      expect(set({}, 'a.b.__proto__.polluted', 1)).to.equal({});
+      expect(set({ a: null }, 'a.b["__proto__"].polluted', 1)).to.equal({ a: null });
+      expect(set({ a: {} }, 'a.b[."constructor"].prototype.polluted', 1)).to.equal({ a: {} });
+      expect(put({}, 'a.b.__proto__.polluted', 1)).to.equal({});
+      expectNoGlobalChange();
+    });
+  });
+
+  describe('function-call arguments', function () {
+    function source () {
+      var calls = [];
+      return {
+        calls: calls,
+        a: { b: [1, 2], s: 'str' },
+        f: function () {
+          calls.push(Array.prototype.slice.call(arguments));
+          return {};
+        }
+      };
+    }
+
+    it('should not pass a prototype to a reachable function', function () {
+      // `assign` reaches Object.assign without naming constructor
+      ['assign([."__proto__"],payload)', 'assign(a.__proto__,payload)', 'assign(a[."constructor"].prototype,payload)'].forEach(function (keypath) {
+        var obj = { a: {}, payload: { polluted: 'yes' }, assign: Object.assign };
+        expect(pluck(obj, keypath)).to.not.exist();
+        lens(keypath)(obj);
+        var keypaths = {};
+        keypaths[keypath] = 'yes';
+        expect(hasKeypaths(obj, keypaths)).to.be.false();
+        expect(hasKeypaths(obj, [keypath + '.polluted'])).to.be.false();
+        expect(hasKeypaths(obj, [keypath + '.polluted'], false)).to.be.false();
+        expect(pick(obj, keypath + '.polluted')).to.equal({});
+        expect(set(obj, keypath + '.polluted', 'yes')).to.shallow.equal(obj);
+        expect(del(obj, keypath + '.toString')).to.shallow.equal(obj);
+        expect(({}).polluted, keypath).to.not.exist();
+        expectNoGlobalChange();
       });
     });
 
-    it('should allow ordinary keypaths', function () {
-      ['foo', 'foo.bar', 'foo[0].bar', 'foo["bar.baz"]', 'constructor', 'a.prototype', 'a["constructor"]', '', '0', 'my prototype', 'x, __proto__', 'a."__proto__"', 'a.b(1, "x")'].forEach(function (keypath) {
-        expect(isUnsafeKeypath(keypath), keypath).to.be.false();
-      });
+    it('should not run a call whose arguments use an unsafe name', function () {
+      var obj = source();
+      expect(pluck(obj, 'f(__proto__)')).to.not.exist();
+      expect(pluck(obj, 'f(a.constructor)')).to.not.exist();
+      expect(pluck(obj, 'f("__proto__")')).to.not.exist();
+      expect(pluck(obj, 'f(1, \'prototype\')')).to.not.exist();
+      expect(set(obj, 'f(a[."__proto__"]).x', 1)).to.shallow.equal(obj);
+      expect(hasKeypaths(obj, ['f(__proto__).x'])).to.be.false();
+      expect(hasKeypaths(obj, ['f(__proto__).x'], false)).to.be.false();
+      expect(obj.calls).to.equal([]);
+      expectNoGlobalChange();
     });
 
-    it('should only flag reads that call functions with an unsafe name', function () {
-      expect(keypathGuard.isUnsafeRead('constructor.name')).to.be.false();
-      expect(keypathGuard.isUnsafeRead('__proto__.foo')).to.be.false();
-      expect(keypathGuard.isUnsafeRead('a.toString()')).to.be.false();
-      expect(keypathGuard.isUnsafeRead('constructor.keys(a)')).to.be.true();
-      expect(keypathGuard.isUnsafeRead('a.b(__proto__)')).to.be.true();
+    it('should still pass literal, keypath and % arguments', function () {
+      var obj = source();
+      expect(pluck(obj, 'a.b.indexOf(2)')).to.equal(1);
+      expect(pluck(obj, 'a.s.concat( )')).to.equal('str');
+      expect(pluck(obj, 'a.s.concat(a.s, "!")')).to.equal('strstr!');
+      pluck(obj, 'f(%)');
+      pluck(obj, 'f(1, %)');
+      set(obj, 'f(%).x', 'v');
+      set(obj, 'f(%, %).x', ['v', 'w']);
+      expect(obj.calls).to.equal([[], [1, undefined], ['v'], ['w', 'v']]);
+    });
+
+    it('should still throw keypather errors', function () {
+      var obj = source();
+      expect(function () {
+        pluck(obj, 'f(missing)');
+      }).to.throw(ReferenceError, 'KeypatherError: Invalid function argument "missing"');
+      expect(function () {
+        set(obj, 'f()', 1);
+      }).to.throw(Error, 'Invalid left-hand side in assignment');
+      expect(function () {
+        set(obj, 'missing().x', 1);
+      }).to.throw(Error, 'KeypathSetError: cannot force create a path where a function does not exist');
+    });
+  });
+
+  describe('keypath-guard', function () {
+    it('should read keys like keypather', function () {
+      var obj = { a: { b: [1, 2] }, 'a[b]': 1, n: null, g: function () { return Object.keys; } };
+      expect(keypathGuard.get(obj, 'a.b[1]')).to.shallow.equal(2);
+      expect(keypathGuard.get(obj, 'a[b]')).to.shallow.equal(1);
+      expect(keypathGuard.get(obj, 'g()(a)')).to.equal(['b']);
+      expect(keypathGuard.get(obj, 'a[null]')).to.not.exist();
+      expect(keypathGuard.get(obj, 'n["x"]')).to.not.exist();
+      expect(keypathGuard.in(obj, 'a.b')).to.be.true();
+      expect(keypathGuard.has(obj, 'a.b')).to.be.true();
+      expect(keypathGuard.has(obj, 'a.toString')).to.be.false();
+      expect(keypathGuard.in(obj, 'a.toString')).to.be.true();
     });
   });
 });
