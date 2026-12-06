@@ -4,7 +4,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [1.6.4] - Unreleased
 ### Security
-- Fix prototype pollution (CVE-2021-25943, GHSA-cwcx-rxgc-cmw3). `set`, `put`, `del`, `omit`, `pick` and `lens` now skip any keypath that would go through `__proto__`, `constructor` or `prototype` (or the legacy `__lookupGetter__`-style accessors), the same way lodash.set and dot-prop ignore them. `defaults` no longer merges an own `"__proto__"` key (for example from `JSON.parse`) into `Object.prototype`. Skipped keypaths are no-ops rather than errors. Setting or deleting an own `constructor` or `prototype` key as the final key still works.
+- Fix prototype pollution (CVE-2021-25943, GHSA-cwcx-rxgc-cmw3). `set`, `put`, `del`, `omit`, `pick` and `lens` now skip any keypath that would go through `__proto__`, `constructor` or `prototype` (or the legacy `__lookupGetter__`-style accessors), the same way lodash.set and dot-prop ignore them. `pluck`, `hasKeypaths` and `lens` getters no longer run keypather function-call syntax that names one of those keys (e.g. `constructor.assign(__proto__,payload)`); such a read returns `undefined`/`false`, and plain reads like `constructor.name` are unchanged. `defaults` no longer merges an own `"__proto__"` key (for example from `JSON.parse`) into `Object.prototype`. Skipped keypaths are no-ops rather than errors. Setting or deleting an own `constructor` or `prototype` key as the final key still works, as do keys containing spaces, commas or quotes.
 
 ### Fixed
 - `set(keypath, val)` and `put(keypath, val)` partials no longer replace the parent object of a deep keypath, dropping its other keys ([#140](https://github.com/tjmehta/101/issues/140))

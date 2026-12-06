@@ -3,7 +3,7 @@
  */
 
 var eql = require('deep-eql');
-var keypather = require('keypather')();
+var safeKeypather = require('./lib/keypath-guard');
 var isObject = require('./is-object');
 var isBoolean = require('./is-boolean');
 var isArray = Array.isArray;
@@ -36,15 +36,15 @@ function hasKeypaths (obj, keypaths, deep) {
   if (isObject(keypaths)) {
     has = Object.keys(keypaths).every(function (keypath) {
       return deep ?
-        eql(keypather.get(obj, keypath), keypaths[keypath]) :
-        keypather.get(obj, keypath) === keypaths[keypath];
+        eql(safeKeypather.get(obj, keypath), keypaths[keypath]) :
+        safeKeypather.get(obj, keypath) === keypaths[keypath];
     });
   }
   else if (isArray(keypaths)) {
     has = keypaths.every(function (keypath) {
       return deep ?
-        keypather.in(obj, keypath) :
-        keypather.has(obj, keypath);
+        safeKeypather.in(obj, keypath) :
+        safeKeypather.has(obj, keypath);
     });
   }
 

@@ -4,7 +4,7 @@
 
 var isObject = require('./is-object');
 var exists = require('./exists');
-var keypather = require('keypather')();
+var safeKeypather = require('./lib/keypath-guard');
 
 /**
  * Functional version of obj[key], returns the value of the key from obj.
@@ -32,6 +32,6 @@ function pluck (obj, key, isKeypath) {
   key = Array.isArray(key) ? key[0] : key;
   isKeypath = exists(isKeypath) ? isKeypath : true;
   return isKeypath ?
-    keypather.get(obj, key):
+    safeKeypather.get(obj, key):
     obj[key];
 }

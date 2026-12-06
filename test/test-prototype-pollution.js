@@ -9,13 +9,16 @@ var Code = require('./fixtures/code');
 var expect = Code.expect;
 
 var defaults = require('../defaults');
+var hasKeypaths = require('../has-keypaths');
+var pluck = require('../pluck');
 var del = require('../del');
 var lens = require('../lens');
 var omit = require('../omit');
 var pick = require('../pick');
 var put = require('../put');
 var set = require('../set');
-var isUnsafeKeypath = require('../lib/keypath-guard').isUnsafeKeypath;
+var keypathGuard = require('../lib/keypath-guard');
+var isUnsafeKeypath = keypathGuard.isUnsafeKeypath;
 
 // Shared objects an attacker must not be able to change
 var GLOBALS = {
@@ -210,6 +213,57 @@ describe('prototype pollution', function () {
     });
   });
 
+  describe('reads with function-call keypaths', function () {
+    var CALL_KEYPATHS = [
+      'constructor.assign(__proto__,payload)',
+      'constructor.assign(__proto__, payload)',
+      'constructor["assign"](__proto__,payload)',
+      'a.constructor.assign(a.__proto__,payload)',
+      '__lookupGetter__("__proto__")()'
+    ];
+
+    function source () {
+      return { a: {}, payload: { polluted: 'yes' } };
+    }
+
+    CALL_KEYPATHS.forEach(function (keypath) {
+      it('should not modify globals via ' + keypath, function () {
+        var obj = source();
+        expect(pluck(obj, keypath)).to.not.exist();
+        expectNoGlobalChange();
+        pluck(keypath)(obj);
+        lens(keypath)(obj);
+        var keypaths = {};
+        keypaths[keypath] = 'yes';
+        expect(hasKeypaths(obj, keypaths)).to.be.false();
+        expect(hasKeypaths(obj, keypaths, false)).to.be.false();
+        expect(hasKeypaths(obj, [keypath + '.polluted'])).to.be.false();
+        expect(hasKeypaths(obj, [keypath + '.polluted'], false)).to.be.false();
+        pick(obj, keypath + '.polluted');
+        var data = {};
+        data[keypath] = { x: 1 };
+        pick(data, /.*/);
+        expect(({}).polluted).to.not.exist();
+        expectNoGlobalChange();
+      });
+    });
+
+    it('should still allow plain reads and safe calls', function () {
+      var obj = { a: { b: [1, 2] }, s: 'str', 'my prototype': 1 };
+      expect(pluck({}, 'constructor.name')).to.shallow.equal('Object');
+      expect(pluck(obj, '__proto__')).to.shallow.equal(Object.prototype);
+      expect(pluck(obj, 'a.b.indexOf(2)')).to.shallow.equal(1);
+      expect(pluck(obj, 's.toUpperCase()')).to.shallow.equal('STR');
+      expect(pluck(obj, 'my prototype')).to.shallow.equal(1);
+      expect(hasKeypaths(obj, ['a.b', 'constructor'])).to.be.true();
+      expect(hasKeypaths(obj, ['a.b'], false)).to.be.true();
+      expect(hasKeypaths(obj, { 'a.b.indexOf(2)': 1 })).to.be.true();
+      expect(keypathGuard.in(obj, 'a.b')).to.be.true();
+      expect(keypathGuard.has(obj, 'a.b')).to.be.true();
+      expect(keypathGuard.get(obj, 'a.b[1]')).to.shallow.equal(2);
+    });
+  });
+
   describe('defaults', function () {
     it('should not merge an own "__proto__" key into Object.prototype', function () {
       var source = JSON.parse('{"__proto__": {"polluted": "yes"}, "a": {"b": 1}}');
@@ -250,6 +304,18 @@ describe('prototype pollution', function () {
       expect(pick(obj, 'constructor', 'prototype')).to.equal({ constructor: 'x', prototype: 'y' });
     });
 
+    it('should keep keys that contain spaces, commas or quotes', function () {
+      var obj = { 'x constructor': 1, 'my prototype': 2, 'note, __proto__': 3, 'a "__proto__"': 4, b: 5 };
+      expect(omit(obj, 'b')).to.equal({ 'x constructor': 1, 'my prototype': 2, 'note, __proto__': 3, 'a "__proto__"': 4 });
+      expect(pick(obj, 'x constructor', 'my prototype', 'note, __proto__')).to.equal({ 'x constructor': 1, 'my prototype': 2, 'note, __proto__': 3 });
+      expect(pick(obj, /o/)).to.equal({ 'x constructor': 1, 'my prototype': 2, 'note, __proto__': 3, 'a "__proto__"': 4 });
+      expect(set({}, 'my prototype', 1)).to.equal({ 'my prototype': 1 });
+      expect(set({}, 'note, __proto__', 1)).to.equal({ 'note, __proto__': 1 });
+      expect(set({}, 'a."__proto__"', 1)).to.equal({ a: { '"__proto__"': 1 } });
+      expect(del({ 'my prototype': 1, b: 2 }, 'my prototype')).to.equal({ b: 2 });
+      expectNoGlobalChange();
+    });
+
     it('should not block keys that only contain the words', function () {
       expect(set({}, 'constructorName.prototypeId', 1)).to.equal({ constructorName: { prototypeId: 1 } });
       expect(set({}, 'my__proto__', 1)).to.equal({ my__proto__: 1 });
@@ -261,15 +327,23 @@ describe('prototype pollution', function () {
 
   describe('isUnsafeKeypath', function () {
     it('should flag keypaths that reach a prototype', function () {
-      UNSAFE_SET_KEYPATHS.concat(UNSAFE_DEL_KEYPATHS, ['__proto__', '[["__proto__"]]', 'a.constructor()']).forEach(function (keypath) {
+      UNSAFE_SET_KEYPATHS.concat(UNSAFE_DEL_KEYPATHS, ['__proto__', 'a[__proto__]', 'a[["__proto__"]]', 'a[["__proto__"]', 'a.constructor()', 'f(g(__proto__))']).forEach(function (keypath) {
         expect(isUnsafeKeypath(keypath), keypath).to.be.true();
       });
     });
 
     it('should allow ordinary keypaths', function () {
-      ['foo', 'foo.bar', 'foo[0].bar', 'foo["bar.baz"]', 'constructor', 'a.prototype', 'a["constructor"]', '', '0'].forEach(function (keypath) {
+      ['foo', 'foo.bar', 'foo[0].bar', 'foo["bar.baz"]', 'constructor', 'a.prototype', 'a["constructor"]', '', '0', 'my prototype', 'x, __proto__', 'a."__proto__"', 'a.b(1, "x")'].forEach(function (keypath) {
         expect(isUnsafeKeypath(keypath), keypath).to.be.false();
       });
+    });
+
+    it('should only flag reads that call functions with an unsafe name', function () {
+      expect(keypathGuard.isUnsafeRead('constructor.name')).to.be.false();
+      expect(keypathGuard.isUnsafeRead('__proto__.foo')).to.be.false();
+      expect(keypathGuard.isUnsafeRead('a.toString()')).to.be.false();
+      expect(keypathGuard.isUnsafeRead('constructor.keys(a)')).to.be.true();
+      expect(keypathGuard.isUnsafeRead('a.b(__proto__)')).to.be.true();
     });
   });
 });

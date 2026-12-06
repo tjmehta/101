@@ -47,7 +47,7 @@ function copy (from, to) {
     if (isRegExp(key)) {
       var flatFrom = keypather.flatten(from);
       Object.keys(flatFrom).forEach(function(keypathFrom) {
-        if (key.test(keypathFrom)) {
+        if (key.test(keypathFrom) && !keypathGuard.isUnsafeKeypath(keypathFrom)) {
           keypathGuard.set(to, keypathFrom, keypather.get(from, keypathFrom));
         }
       });
