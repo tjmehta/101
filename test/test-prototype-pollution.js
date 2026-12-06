@@ -569,6 +569,13 @@ describe('prototype pollution', function () {
       set(obj, 'it().y.z', 1);
       set(obj, 'ref.x', 1);
       expect(Object.getOwnPropertyNames(arrayIterator)).to.not.include(['x', 'y']);
+      // neither has an own constructor
+      var segments = new Intl.Segmenter().segment('');
+      var segmentIterator = Object.getPrototypeOf(segments[Symbol.iterator]());
+      segments = Object.getPrototypeOf(segments);
+      set({ s: function () { return segments; }, i: function () { return segmentIterator; } }, { 's().x': 1, 'i().x': 1 });
+      expect(Object.getOwnPropertyNames(segments)).to.not.include('x');
+      expect(Object.getOwnPropertyNames(segmentIterator)).to.not.include('x');
       expectClean();
     });
 
@@ -633,6 +640,38 @@ describe('prototype pollution', function () {
       var withCtor = { constructor: Foo };
       set({ c: withCtor, s: 'abc' }, { 'c.x': 1, 's.split("").x': 2 });
       expect(withCtor.x).to.equal(1);
+      expectClean();
+    });
+
+    it('should walk the prototype chain of each object on the path once per write', function () {
+      // counts prototype lookups on the root and on objects that methods return;
+      // a rescan of the path on every created object makes the count grow with
+      // the number of created segments (quadratic total work)
+      var lookups = 0;
+      function counted (target) {
+        return new Proxy(target, {
+          getPrototypeOf: function (t) {
+            lookups++;
+            return Object.getPrototypeOf(t);
+          }
+        });
+      }
+      function next () {
+        return counted({ next: next });
+      }
+      function lookupsFor (calls, created) {
+        lookups = 0;
+        var keypath = new Array(calls + 1).join('next().') + new Array(created + 1).join('a.') + 'x';
+        var root = counted({ next: next });
+        set(root, keypath, 1);
+        return lookups;
+      }
+      // at most one lookup per object on the path (the root is on it twice),
+      // however many objects the write creates after it
+      expect(lookupsFor(0, 1)).to.equal(2);
+      expect(lookupsFor(0, 400)).to.equal(2);
+      expect(lookupsFor(20, 100)).to.be.at.most(22);
+      expect(lookupsFor(20, 200)).to.equal(lookupsFor(20, 100));
       expectClean();
     });
   });
