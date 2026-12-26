@@ -153,6 +153,13 @@ describe('set', function () {
       const out = set(obj, 'foo.qux', 100);
       expect(out).to.equal({ foo: { qux: 100 }, bar: 2 });
     })
+    it('should create an array for a number in brackets and an object for a string', function () {
+      expect(set({}, 'foo[0].bar', 1)).to.equal({ foo: [{ bar: 1 }] });
+      expect(set({}, 'foo["qux"].bar', 1)).to.equal({ foo: { qux: { bar: 1 } } });
+    })
+    it('should keep existing keys when a keypath starts with a bracket', function () {
+      expect(set({ 'a.b': { foo: 1 } }, '["a.b"].bar', 2)).to.equal({ 'a.b': { foo: 1, bar: 2 } });
+    })
     it('should keep sibling keys when setting a deep keypath with (key, val) (#140)', function () {
       var obj = { foo: { qux: 1 } };
       expect(set('foo.bar', true)(obj)).to.shallow.equal(obj);

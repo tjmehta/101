@@ -192,6 +192,12 @@ describe('pick', function () {
       },
     ]);
   });
+  it('should pick keypaths inside arrays using RegExp', function () {
+    var obj = { list: [{ foo: 1, bar: 2 }, 3], other: 5 };
+    expect(pick(obj, /^list/)).to.equal({ list: [{ foo: 1, bar: 2 }, 3] });
+    expect(pick(obj, /^list\[0\]\.foo$/)).to.equal({ list: [{ foo: 1 }] });
+    expect(pick(/^\[0\]/)([{ foo: 1 }, 2])).to.equal({ 0: { foo: 1 } });
+  });
   it('should pick keys from objects in an array when used with map', function () {
     var objs = [
       {

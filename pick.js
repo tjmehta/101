@@ -6,7 +6,7 @@ var exists = require('./exists');
 var isObject = require('./is-object');
 var isRegExp = require('./is-regexp');
 var isString = require('./is-string');
-var keypather = require('keypather')();
+var keypather = require('./lib/keypather')();
 var keypathGuard = require('./lib/keypath-guard');
 var isKeypath = function (val) {
   return Array.isArray(val) || isString(val) || isRegExp(val)

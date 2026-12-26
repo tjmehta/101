@@ -44,6 +44,13 @@ describe('del', function () {
     expect(del(obj, key)).to.equal(expected);
     expect(obj.foo.moo).to.shallow.equal(undefined); // original obj modified
   });
+  it('should ignore a keypath that ends in a function call', function () {
+    var called = false;
+    var obj = { foo: function () { called = true; } };
+    expect(del(obj, 'foo()')).to.shallow.equal(obj);
+    expect(Object.keys(obj)).to.equal(['foo']);
+    expect(called).to.be.false();
+  });
   it('should del a set of keys when given an array', function () {
     var obj = {
       foo: 1,

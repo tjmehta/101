@@ -26,6 +26,20 @@ describe('hasKeypaths', function () {
   afterEach(function () {
     delete ctx.obj;
   });
+  it('should return false for keypaths (array) that go through null or undefined', function () {
+    expect(hasKeypaths({ foo: null }, ['foo.bar'])).to.shallow.equal(false);
+    expect(hasKeypaths({ foo: null }, ['foo.bar'], false)).to.shallow.equal(false);
+    expect(hasKeypaths({}, ['foo.bar'], false)).to.shallow.equal(false);
+  });
+  it('should throw for keypaths (array) that end in a function call', function () {
+    var obj = { foo: function () {} };
+    expect(function () {
+      hasKeypaths(obj, ['foo()']);
+    }).to.throw(TypeError, 'keypath should not end in a function');
+    expect(function () {
+      hasKeypaths(obj, ['foo()'], false);
+    }).to.throw(TypeError, 'keypath should not end in a function');
+  });
   it('should return true if the object has the properties (object)', function () {
     var obj = ctx.obj;
     expect(hasKeypaths(obj, { foo: 1 })).to.shallow.equal(true);
