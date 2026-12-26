@@ -6,7 +6,7 @@ var clone = require("./clone");
 var isString = require('./is-string');
 var isNumber = require('./is-number');
 var isObject = require('./is-object');
-var keypather = require('keypather')();
+var safeKeypather = require('./lib/keypath-guard');
 
 /**
  * Immutable version of obj[key] = val.
@@ -60,7 +60,7 @@ function putKeypaths (obj, setObj) {
   obj = clone(obj);
   Object.keys(setObj).forEach(function (keypath) {
     var val = setObj[keypath];
-    keypather.set(obj, keypath, val);
+    safeKeypather.set(obj, keypath, val);
   });
   return obj;
 }

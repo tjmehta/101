@@ -54,6 +54,30 @@ describe('pluck', function () {
       undefined, undefined, undefined
     ]);
   });
+  it('should return null for a keypath that goes through null or undefined', function () {
+    var obj = { a: null, nul: function () { return null; } };
+    ['a.b', 'a["b"]', '["a"]["b"]', 'a.b()', 'b.c.d', 'nul()()', 'nul().x'].forEach(function (keypath) {
+      expect(pluck(obj, keypath), keypath).to.be.null();
+    });
+  });
+  it('should call functions that a keypath call returns', function () {
+    var obj = {
+      a: 1,
+      two: function () { return 2; },
+      zero: function () { return 0; },
+      get: function (key) {
+        return function (n) { return [key, n]; };
+      }
+    };
+    obj.self = function () { return obj.two; };
+    expect(pluck(obj, 'self()()')).to.equal(2);
+    expect(pluck(obj, 'get("k")(3)')).to.equal(['k', 3]);
+    expect(pluck(obj, 'get("k")(3)[0]')).to.equal('k');
+    expect(pluck(obj, 'get(.a)(3)')).to.equal([1, 3]); // an empty segment is dropped
+    expect(function () {
+      pluck(obj, 'zero()()');
+    }).to.throw(TypeError);
+  });
   describe('isKeypath', function() {
     var objs = [{
       foo: {
