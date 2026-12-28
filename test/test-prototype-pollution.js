@@ -11,6 +11,7 @@ var expect = Code.expect;
 var defaults = require('../defaults');
 var hasKeypaths = require('../has-keypaths');
 var pluck = require('../pluck');
+var curry = require('../curry');
 var del = require('../del');
 var lens = require('../lens');
 var omit = require('../omit');
@@ -335,6 +336,185 @@ describe('prototype pollution', function () {
       expect(set({}, 'a["proto"].b', 1)).to.equal({ a: { proto: { b: 1 } } });
       expect(set([], 0, 'x')).to.equal(['x']);
       expectNoGlobalChange();
+    });
+  });
+
+  describe('class prototypes', function () {
+    it('should set, put and del on the prototype of a class passed in', function () {
+      function Klass () {}
+      expect(set(Klass, 'prototype.a', 1)).to.shallow.equal(Klass);
+      set(Klass, { '["prototype"].b': 2, 'prototype["c"]': 3, 'prototype.d.e': 4 });
+      set('prototype.f', 5)(Klass);
+      put(Klass, 'prototype.g', 6);
+      expect(Klass.prototype).to.include({ a: 1, b: 2, c: 3, d: { e: 4 }, f: 5, g: 6 });
+      expect(new Klass().a).to.equal(1);
+    });
+
+    it('should not write past the prototype of a class passed in, or to a class on the path', function () {
+      function Base () {}
+      function Klass () {}
+      Klass.prototype = Object.create(Base.prototype, { constructor: { value: Klass } });
+      [
+        'prototype.__proto__.polluted',
+        'prototype.constructor.prototype.polluted',
+        'prototype.constructor.polluted',
+        '__proto__.polluted',
+        'constructor.prototype.polluted'
+      ].forEach(function (keypath) {
+        set(Klass, keypath, 'yes');
+      });
+      set({ Klass: Klass }, 'Klass.prototype.polluted', 'yes');
+      set({ Klass: Klass }, 'Klass["prototype"].polluted', 'yes');
+      set(Object.create(Klass), 'prototype.polluted', 'yes');
+      // a bound class has no prototype of its own, and inherits its parent's
+      function Parent () {}
+      Parent.prototype = { a: 1 };
+      class Child extends Parent {}
+      set(Child.bind(), 'prototype.polluted', 'yes');
+      expect(Parent.prototype).to.equal({ a: 1 });
+      expect(new Klass().polluted).to.not.exist();
+      expect(new Base().polluted).to.not.exist();
+      expect(Klass.polluted).to.not.exist();
+      expect(({}).polluted).to.not.exist();
+    });
+  });
+
+  describe('inherited functions', function () {
+    it('should not write to or delete from one', function () {
+      var obj = { a: {}, s: 'str' };
+      try {
+        ['toString', 'a.hasOwnProperty', 'a["valueOf"]', '["toString"]', 's.toString', 'new.toString', 'prototype.toString'].forEach(function (keypath) {
+          set(obj, keypath + '.call', 'polluted');
+          put(obj, keypath + '.call', 'polluted');
+          del(obj, keypath + '.name');
+        });
+        expect(Object.prototype.toString.call([])).to.equal('[object Array]');
+        [Object.prototype.toString, Object.prototype.hasOwnProperty, Object.prototype.valueOf, String.prototype.toString].forEach(function (fn) {
+          expect(Object.getOwnPropertyNames(fn).sort()).to.equal(['length', 'name']);
+        });
+        expect(obj).to.equal({ a: {}, s: 'str' });
+      } finally {
+        [Object.prototype.toString, Object.prototype.hasOwnProperty, Object.prototype.valueOf, String.prototype.toString].forEach(function (fn) {
+          delete fn.call;
+        });
+      }
+    });
+
+    it('should still write to an own function, an inherited object and what an inherited method returns', function () {
+      function Klass () { this.data = {}; }
+      Klass.prototype.config = {};
+      Klass.prototype.getData = function () { return this.data; };
+      var instance = new Klass();
+      set(instance, 'getData().x', 1);
+      // keypather 1.x calls a bracketed method without "this"
+      var shared = {};
+      Klass.prototype.getShared = function () { return shared; };
+      set(instance, '["getShared"]().y', 1);
+      set({ instance: instance }, 'instance["getShared"]().z', 1);
+      expect(shared).to.equal({ y: 1, z: 1 });
+      set(instance, 'config.x', 2);
+      expect(instance.data).to.equal({ x: 1 });
+      expect(Klass.prototype.config).to.equal({ x: 2 });
+      var fn = function () {};
+      set({ fn: fn }, 'fn.x', 3);
+      expect(fn.x).to.equal(3);
+      expect(set({}, 'toString', 4).toString).to.equal(4);
+      expect(set({ a: { b: { c: {} } } }, '["a"]["b"]["c"].d', 4)).to.equal({ a: { b: { c: { d: 4 } } } });
+      Object.defineProperty(Klass.prototype, 'handler', { get: function () { return fn; } });
+      set(instance, 'handler.y', 4);
+      expect(fn.y).to.equal(4);
+      set(instance, 'getData.x', 5, { allowPrototypeKeys: true });
+      expect(Klass.prototype.getData.x).to.equal(5);
+      // a Proxy can report a key that no object in its chain has
+      var target = { a: {} };
+      set(new Proxy(target, { has: function () { return true; } }), 'b.x', 6);
+      expect(target.b).to.equal({ x: 6 });
+    });
+  });
+
+  describe('own constructor and prototype data on the path', function () {
+    it('should write through it', function () {
+      expect(set({}, 'prototype.x', 1)).to.equal({ prototype: { x: 1 } });
+      expect(set({ a: {} }, 'a["prototype"].x', 1)).to.equal({ a: { prototype: { x: 1 } } });
+      expect(set({ prototype: { x: 1 } }, 'prototype.x', 2)).to.equal({ prototype: { x: 2 } });
+      expect(set({ constructor: { x: 1 } }, 'constructor.x', 2)).to.equal({ constructor: { x: 2 } });
+      expect(del({ constructor: { x: 1, y: 2 } }, 'constructor.x')).to.equal({ constructor: { y: 2 } });
+      expect(omit({ prototype: { x: 1, y: 2 } }, 'prototype.x')).to.equal({ prototype: { y: 2 } });
+      expect(pick({ prototype: { x: 1, y: 2 } }, 'prototype.x')).to.equal({ prototype: { x: 1 } });
+    });
+
+    it('should not write through a constructor function or a prototype it holds', function () {
+      function Klass () {}
+      set({ constructor: Klass }, 'constructor.polluted', 'yes');
+      set({ prototype: Object.prototype }, 'prototype.polluted', 'yes');
+      set({ prototype: Klass.prototype }, 'prototype.polluted', 'yes');
+      set({ s: 'str' }, 's.constructor.polluted', 'yes');
+      set({ get constructor () { return Klass; } }, 'constructor.polluted', 'yes');
+      var ownKeysOnly = { has: function (target, key) { return Object.prototype.hasOwnProperty.call(target, key); } };
+      set(new Proxy({}, ownKeysOnly), 'constructor.polluted', 'yes');
+      set(new Proxy({}, ownKeysOnly), 'toString.polluted', 'yes');
+      var inheritedGet = { get: function (target, key) { return target[key] || Object.prototype[key]; } };
+      set(new Proxy(Object.create(null), inheritedGet), 'toString.polluted', 'yes');
+      expect(Object.polluted).to.not.exist();
+      expect(Object.prototype.toString.polluted).to.not.exist();
+      expect(Klass.polluted).to.not.exist();
+      expect(String.polluted).to.not.exist();
+      expect(new Klass().polluted).to.not.exist();
+      expect(({}).polluted).to.not.exist();
+    });
+  });
+
+  describe('allowPrototypeKeys', function () {
+    var opts = { allowPrototypeKeys: true };
+
+    it('should let set, put and del change any prototype', function () {
+      function Klass () {}
+      var obj = { Klass: Klass, instance: new Klass() };
+      set(obj, 'Klass.prototype.a', 1, opts);
+      set(obj, 'instance.__proto__.b', 2, opts);
+      set(obj, 'instance["constructor"].prototype.c', 3, opts);
+      put({ Klass: Klass }, 'Klass.prototype.d', 4, opts);
+      expect(Klass.prototype).to.include({ a: 1, b: 2, c: 3, d: 4 });
+      del(obj, 'Klass.prototype.a', opts);
+      del(obj, ['instance.__proto__.b', 'Klass.prototype.c'], opts);
+      expect(Object.keys(Klass.prototype)).to.equal(['d']);
+    });
+
+    it('should let a call use a prototype', function () {
+      function Klass () {}
+      set({ Klass: Klass, id: function (x) { return x; } }, 'id(Klass.prototype).a', 1, opts);
+      expect(new Klass().a).to.equal(1);
+    });
+
+    it('should not be turned on by data that lodash passes as the last argument', function () {
+      // _.reduce(data, set, {}) and _.mapValues(data, del) pass the data itself
+      function reduce (data, fn, acc) {
+        return Object.keys(data).reduce(function (acc, key) { return fn(acc, data[key], key, data); }, acc);
+      }
+      reduce({ allowPrototypeKeys: true, x: '__proto__.polluted' }, set, {});
+      reduce({ allowPrototypeKeys: true, x: '__proto__.polluted' }, put, {});
+      function Klass () {}
+      Klass.prototype.a = 1;
+      var data = { allowPrototypeKeys: true, '__proto__.a': new Klass() };
+      del(data['__proto__.a'], '__proto__.a', data);
+      expect(({}).polluted).to.not.exist();
+      expect(new Klass().a).to.equal(1);
+    });
+
+    it('should not change how set, put and del curry', function () {
+      expect([set.length, put.length, del.length]).to.equal([3, 3, 2]);
+      expect(curry(set)({}, 'a', 1)).to.equal({ a: 1 });
+    });
+
+    it('should block when it is not set', function () {
+      function Klass () {}
+      [undefined, null, {}, { allowPrototypeKeys: false }, 1].forEach(function (opts) {
+        set({ Klass: Klass }, 'Klass.prototype.a', 1, opts);
+        put({ Klass: Klass }, 'Klass.prototype.a', 1, opts);
+      });
+      Klass.prototype.b = 2;
+      del({ Klass: Klass }, 'Klass.prototype.b', null);
+      expect(Object.keys(Klass.prototype)).to.equal(['b']);
     });
   });
 

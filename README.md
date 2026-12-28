@@ -225,6 +225,8 @@ del(obj, 'foo.moo'); // { foo: { boo: 2 }, bar:3 }
 del(obj, ['foo.moo', 'bar']) // { foo: { boo: 2 } }
 ```
 
+Deletes that would change a prototype are skipped. `del(obj, key, { allowPrototypeKeys: true })` allows them. Never use it with an untrusted keypath.
+
 ## envIs
 
 Functional version of `str === process.env.NODE_ENV`.
@@ -801,6 +803,8 @@ put(obj, {
 obj; // { foo: 1, bar: 2 } (not modified)
 ```
 
+Writes that would change a prototype are skipped, as in [set](#set). `put(obj, key, val, { allowPrototypeKeys: true })` allows them.
+
 ## set
 
 Functional version of obj[key] = val, returns the same obj with the key and value set.
@@ -828,6 +832,12 @@ set(obj, {
   'foo.qux': 100
   'yolo': 1
 }); // { foo: { qux: 100 }, bar: 2, yolo: 1 }
+
+// writes that would change a prototype are skipped, unless you pass the class itself
+set({}, 'constructor.prototype.foo', 1); // {}
+set(MyClass, 'prototype.foo', 1); // MyClass
+// to change any other prototype, pass allowPrototypeKeys. never use it with an untrusted keypath
+set({ MyClass: MyClass }, 'MyClass.prototype.foo', 1, { allowPrototypeKeys: true });
 ```
 
 ## values

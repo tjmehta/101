@@ -14,11 +14,13 @@ var safeKeypather = require('./lib/keypath-guard');
  * @param {*} [obj] - object on which the values will be set
  * @param {string} key - key of the value being set on obj
  * @param {*} val - value of the key being set on obj
+ * @param {object} [opts] - only used when obj, key and val are passed
+ * @param {boolean} [opts.allowPrototypeKeys] - allow changing any prototype. never use it with an untrusted key
  * @return {*|function} The same obj with new value set or Partial-function set (which accepts obj) and returns the same obj with val set
  */
 module.exports = set;
 
-function set (obj, key, val) {
+function set (obj, key, val/*, opts */) { // curry relies on the length
   var setObj;
   if (arguments.length === 1) {
     // (setObj)
@@ -50,14 +52,14 @@ function set (obj, key, val) {
   else {
     setObj = {};
     setObj[key] = val
-    return setKeypaths(obj, setObj); // extends original
+    return setKeypaths(obj, setObj, arguments[3]); // extends original
   }
 }
 
-function setKeypaths (obj, setObj) {
+function setKeypaths (obj, setObj, opts) {
   Object.keys(setObj).forEach(function (keypath) {
     var val = setObj[keypath];
-    safeKeypather.set(obj, keypath, val);
+    safeKeypather.set(obj, keypath, val, opts);
   });
   return obj;
 }

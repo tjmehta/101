@@ -15,11 +15,13 @@ var safeKeypather = require('./lib/keypath-guard');
  * @param {*} [obj] - object which will be cloned and assigned with {key: value}
  * @param {string|number} key - key of the value being put on obj
  * @param {*} val - value of the key being put on obj
+ * @param {object} [opts] - only used when obj, key and val are passed
+ * @param {boolean} [opts.allowPrototypeKeys] - allow changing any prototype. never use it with an untrusted key
  * @return {*|function} New obj with new value set or Partial-function put (which accepts obj) and returns a new obj with val set
  */
 module.exports = put;
 
-function put (obj, key, val) {
+function put (obj, key, val/*, opts */) { // curry relies on the length
   var setObj;
   if (arguments.length === 1) {
     // (setObj)
@@ -51,16 +53,16 @@ function put (obj, key, val) {
   else {
     setObj = {};
     setObj[key] = val
-    return putKeypaths(obj, setObj); // extends original
+    return putKeypaths(obj, setObj, arguments[3]); // extends original
   }
 }
 
-function putKeypaths (obj, setObj) {
+function putKeypaths (obj, setObj, opts) {
   // copy the object
   obj = clone(obj);
   Object.keys(setObj).forEach(function (keypath) {
     var val = setObj[keypath];
-    safeKeypather.set(obj, keypath, val);
+    safeKeypather.set(obj, keypath, val, opts);
   });
   return obj;
 }
